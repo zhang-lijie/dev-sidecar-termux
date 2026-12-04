@@ -1,0 +1,9 @@
+node_modules/
+.git/
+*.log
+*.pem
+*.key
+*.crt
+.dev-sidecar/
+.net-guard.lock
+.env
