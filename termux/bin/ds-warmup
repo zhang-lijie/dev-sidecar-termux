@@ -1,0 +1,15 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# ds-warmup —— 预热 dev-sidecar 的 DNS/预设IP 缓存
+# 背景：dev-sidecar 首次访问某个域名时要跑一次 IP 优选测速，耗时可能超过请求超时，
+#       导致“第一次请求失败、第二次成功”。这里后台把常用域名先跑一遍。
+P="$("$HOME/bin/ds-local-proxy" 2>/dev/null)"
+[ -z "$P" ] && { echo "代理未运行，跳过预热" >&2; exit 1; }
+HOSTS="www.google.com google.com play.google.com www.googleapis.com
+       www.youtube.com i.ytimg.com fonts.gstatic.com gstatic.com
+       github.com api.github.com raw.githubusercontent.com
+       x.com api.x.com"
+for h in $HOSTS; do
+  curl -s -o /dev/null --max-time 25 -x "$P" "https://$h/" >/dev/null 2>&1 &
+done
+wait
+echo "预热完成"

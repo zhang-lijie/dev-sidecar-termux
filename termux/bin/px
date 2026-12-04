@@ -1,0 +1,100 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# px —— 以 shell(uid 2000) 权限操作这台手机
+#
+#   通道选择：优先本机 adb（不依赖 Shizuku；手机插电脑开 USB 调试时最稳），
+#   adb 不可用时回退 rish/Shizuku。两者身份相同：
+#   uid=2000(shell) context=u:r:shell:s0
+#
+#   px mode            查看当前通道（adb / rish）
+#   px shell <cmd>     执行命令
+#   px shot            截图到 ~/shots/
+#   px tap X Y         点击
+#   px text "内容"      输入文字
+#   px key <KEYCODE>   按键
+#   px pkg [过滤]       列出已装包
+#   px apk <路径>       安装 APK
+#
+#   强制通道：PX_MODE=adb px shell 'id'   或   PX_MODE=rish px shell 'id'
+
+ADB_BIN="/data/data/com.termux/files/usr/bin/adb"
+ADB_S="127.0.0.1:5555"
+
+case "${PX_MODE:-auto}" in
+  adb)  MODE=adb ;;
+  rish) MODE=rish ;;
+  *)    if [ "$("$ADB_BIN" -s "$ADB_S" get-state 2>/dev/null)" = "device" ]; then MODE=adb; else MODE=rish; fi ;;
+esac
+
+# R —— 在本机以 shell 权限执行一条命令
+if [ "$MODE" = adb ]; then
+  R() { "$ADB_BIN" -s "$ADB_S" shell "$*"; }
+else
+  # rish 在本机有两个坑，缺一不可地绕开：
+  # 1) 服务端以 shell(uid 2000) fork 后要 chdir 到客户端 cwd，
+  #    Termux 私有目录(/data/data/com.termux/...) 是 0700，chdir 必然 EACCES，
+  #    结果命令跑完但输出回传中断、客户端等到超时。
+  #    => 客户端改在 shell 可访问的目录(/data/local/tmp)启动。
+  # 2) stdin 是 TTY 时服务端会分配 pts(ptmx/pts)，
+  #    这条 pts 中继在本机卡死，客户端同样等到超时；
+  #    stdin 非 TTY 时走普通管道则秒回。
+  #    => stdin 接 /dev/null。
+  R() { (cd /data/local/tmp 2>/dev/null || cd /; rish -c "$*" < /dev/null); }
+fi
+
+case "$1" in
+  mode)   echo "$MODE" ;;
+  shell)  shift; R "$*" ;;
+  shot)   mkdir -p "$HOME/shots"; F="$HOME/shots/$(date +%Y%m%d-%H%M%S).png"
+          T="/data/local/tmp/px-shot-$$.png"
+          if [ "$MODE" = adb ]; then
+            "$ADB_BIN" -s "$ADB_S" shell "screencap -p > $T" 2>/dev/null
+            if "$ADB_BIN" -s "$ADB_S" pull "$T" "$F" >/dev/null 2>&1 && [ -s "$F" ]; then
+              "$ADB_BIN" -s "$ADB_S" shell "rm -f $T" >/dev/null 2>&1
+              echo "$F"
+            else
+              echo "截图失败" >&2
+              rm -f "$F"
+              exit 1
+            fi
+          else
+            # rish 的 stdout 会截断大段 base64，不能走管道回传；
+            # 先在 shell 可写区生成 PNG，再直接 cp 进 Termux 私有目录。
+            R "screencap -p > $T" 2>/dev/null
+            if [ -s "$T" ] && cp "$T" "$F" 2>/dev/null; then
+              R "rm -f $T" >/dev/null 2>&1
+              echo "$F"
+            else
+              echo "截图失败" >&2
+              rm -f "$F"
+              exit 1
+            fi
+          fi ;;
+  tap)    shift; R "input tap $*" ;;
+  text)   shift; R "input text $(echo "$*" | sed "s/ /%s/g")" ;;
+  key)    shift; R "input keyevent $*" ;;
+  pkg)    shift; R "pm list packages $*" ;;
+  apk)    shift
+          # 双向隔离：shell 读不到 Termux 私有目录，Termux 也写不进 /data/local/tmp。
+          # 用 adb push 搬运（读=Termux 身份，写=shell 身份）。
+          for f in "$@"; do
+            [ -f "$f" ] || { echo "找不到 $f" >&2; exit 1; }
+            T="/data/local/tmp/px-apk-$$.apk"
+            "$ADB_BIN" -s "$ADB_S" push "$f" "$T" >/dev/null 2>&1 || exit 1
+            R "pm install -r -i com.huawei.appmarket $T"
+            RC=$?
+            R "rm -f $T" >/dev/null 2>&1
+            [ $RC -eq 0 ] || exit $RC
+          done ;;
+  help|*) cat <<EOF
+px —— 以 shell(uid 2000) 权限操作本机，当前通道：$MODE
+  px mode            查看当前通道
+  px shell <cmd>     执行命令
+  px shot            截图到 ~/shots/
+  px tap X Y         点击
+  px text "内容"      输入文字
+  px key <KEYCODE>   按键
+  px pkg [过滤]       列出已装包
+  px apk <路径>       安装 APK
+EOF
+          ;;
+esac

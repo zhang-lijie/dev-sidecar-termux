@@ -1,0 +1,2311 @@
+{
+	"server": {
+		"enabled": true,
+		"host": "127.0.0.1",
+		"port": 31181,
+		"fakeServerMaxLength": 100,
+		"setting": {
+			"NODE_TLS_REJECT_UNAUTHORIZED": true,
+			"verifySsl": true,
+			"defaultTimeout": 120000,
+			"defaultKeepAliveTimeout": 8000,
+			"timeoutMapping": {
+				"github.com": {
+					"timeout": 20000,
+					"keepAliveTimeout": 30000
+				},
+				"*.youtube.com": {
+					"timeout": 120000,
+					"keepAliveTimeout": 30000
+				},
+				"www.youtube.com": {
+					"timeout": 120000,
+					"keepAliveTimeout": 30000
+				},
+				"*.xn--ngstr-lra8j.com": {
+					"timeout": 5000,
+					"keepAliveTimeout": 30000
+				},
+				"*.googlevideo.com": {
+					"timeout": 120000,
+					"keepAliveTimeout": 8000
+				},
+				"x.com": {
+					"timeout": 120000,
+					"keepAliveTimeout": 3000
+				},
+				"*.x.com": {
+					"timeout": 120000,
+					"keepAliveTimeout": 3000
+				},
+				"twitter.com": {
+					"timeout": 120000,
+					"keepAliveTimeout": 3000
+				},
+				"*.twitter.com": {
+					"timeout": 120000,
+					"keepAliveTimeout": 3000
+				},
+				"*.twimg.com": {
+					"timeout": 120000,
+					"keepAliveTimeout": 3000
+				},
+				"*.t.co": {
+					"timeout": 120000,
+					"keepAliveTimeout": 3000
+				},
+				"t.co": {
+					"timeout": 120000,
+					"keepAliveTimeout": 8000
+				},
+				"*.google.com": {
+					"timeout": 120000,
+					"keepAliveTimeout": 8000
+				}
+			},
+			"lowSpeedDelay": 200
+		},
+		"compatible": {
+			"connect": {},
+			"request": {}
+		},
+		"intercept": {
+			"enabled": true
+		},
+		"intercepts": {
+			"github.com": {
+				"^(/[^/]+){2,}/?(\\?.*)?$": {
+					"sni": "baidu.com",
+					"tampermonkeyScript": "https://ds-official-config.bestar.de5.net/tampermonkey.js",
+					"script": "https://ds-official-config.bestar.de5.net/GithubEnhanced-High-Speed-Download.user.js",
+					"remark": "注：上面所使用的脚本地址，为高速镜像地址。",
+					"desc": "油猴脚本：高速下载 Git Clone/SSH、Release、Raw、Code(ZIP) 等文件 (公益加速)、项目列表单文件快捷下载、添加 git clone 命令"
+				},
+				"^(/[\\w-.]+){2,}/?(\\?.*)?$": null,
+				"^((/[^/]+){2,})/raw((/[^/]+)+\\.(jpg|jpeg|png|gif))(\\?.*)?$": {
+					"sni": "baidu.com",
+					"cacheDays": 365,
+					"desc": "仓库内图片重定向，缓存1年。"
+				},
+				"^((/[^/]+){2,})/raw((/[^/]+)+\\.js)(\\?.*)?$": {
+					"sni": "baidu.com",
+					"responseReplace": {
+						"headers": {
+							"content-type": "application/javascript; charset=utf-8"
+						}
+					},
+					"desc": "仓库内脚本，设置响应头Content-Type。作用：方便script拦截器直接使用，避免引起跨域问题和脚本内容限制问题。"
+				},
+				".*": {
+					"sni": "baidu.com"
+				}
+			},
+			"api.github.com": {
+				".*": {
+					"sni": "baidu.com"
+				}
+			},
+			"github.githubassets.com": {
+				"/assets/fakefile.js": {
+					"success": {
+						"script": ";"
+					},
+					"cacheDays": 365
+				},
+				"^(/[^/]+)*/[^./]+\\.(svg|png|gif|jpg|jpeg|ico|js|css)(\\?.*)?$": {
+					"cacheDays": 365,
+					"sni": "baidu.com",
+					"desc": "图片、JS文件、CSS文件，缓存1年"
+				}
+			},
+			"opengraph.githubassets.com": {
+				"^/(([^/]+/){3}issues/\\d+)?(\\?.*)?$": {
+					"cacheDays": 365
+				},
+				".*": {
+					"sni": "baidu.com"
+				}
+			},
+			"*.githubusercontent.com": {
+				".*": {
+					"sni": "baidu.com",
+					"requestReplace": {
+						"headers": {
+							"accept-language": "en-US,en;q=0.8"
+						}
+					}
+				}
+			},
+			"collector.github.com": {
+				"/github/collect": {
+					"success": true,
+					"status": 204,
+					"desc": "采集数据，快速成功"
+				},
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*.github.io": {
+				".*": {
+					"sni": "baidu.com"
+				}
+			},
+			"gist.github.com": {
+				".*": {
+					"sni": "baidu.com",
+					"verifyHost": "github.com"
+				}
+			},
+			"*.gravatar.com": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*.windows.net": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"(userlocations|locationhistory-pa|locationhistoryaggregates-pa|locationhistoryplacedetails-pa).googleapis.com": {
+				".*": {
+					"abort": true
+				}
+			},
+			"*.googleapis.com": {
+				".*": {
+					"sni": "www.google.cn",
+					"unVerifySsl": true
+				}
+			},
+			"fonts.googleapis.com": {
+				".*": {
+					"proxy": "fonts.googleapis.cn"
+				}
+			},
+			"ajax.googleapis.com": {
+				".*": {
+					"proxy": "ajax.proxy.ustclug.org",
+					"desc": "根据2026年4月24日时访问https://mirrors.ustc.edu.cn 的说明，修正internal v202604122348中指向ajax.lug.ustc.edu.cn的配置"
+				}
+			},
+			"www.google.com": {
+				"/recaptcha/.*": {
+					"proxy": "www.recaptcha.net",
+					"desc": "reCAPTCHA 静态资源走国内镜像，与下方 www.gstatic.com 的同源规则配套"
+				}
+			},
+			"^(?!.*(translate-pa).google(?:apis|usercontent)?.com).*google(?:apis|usercontent)?.com$": {
+				".*": {
+					"sni": "www.google.cn",
+					"unVerifySsl": true,
+					"desc": "部分需要走其它代理的服务"
+				}
+			},
+			"^.*(youtube.com|gstatic.com|youtube.nocookie.com|youtu.be|ggpht.com|i.ytimg.com|blogger.com|doodles.google|about.google|android.com|antigravity.google)$": {
+				".*": {
+					"sni": "www.google.cn",
+					"unVerifySsl": true
+				}
+			},
+			"^.*\\.google\\.com(\\.\\w+)?$": {
+				".*": {
+					"sni": "www.google.cn",
+					"unVerifySsl": true
+				}
+			},
+			"^(?<pre>.*).googlevideo.com$": {
+				".*": {
+					"sni": "g.cn",
+					"unVerifySsl": true,
+					"options": true,
+					"proxy": "${pre}.xn--ngstr-lra8j.com"
+				}
+			},
+			"www.gstatic.com": {
+				"/recaptcha/.*": {
+					"proxy": "www.recaptcha.net"
+				}
+			},
+			"docker.io": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"^(registry-1|index)\\.docker\\.io$": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"^(cloud|go|goto|id)\\.docker\\.com$": {
+				".*": {
+					"sni": "goto.docker.com",
+					"unVerifySsl": true
+				}
+			},
+			"ms-sso.copilot.microsoft.com": {
+				".*": {
+					"sni": "microsoft.com",
+					"verifyHost": "graph.windows.net"
+				}
+			},
+			"*.pixiv.org": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*.pximg.net": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*.nikke-global.com": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"i.pximg.net": {
+				".*": {
+					"cacheDays": 365,
+					"requestReplace": {
+						"headers": {
+							"referer": "https://www.pixiv.net/"
+						},
+						"desc": "篡改请求头'Referer'，使Pixiv图片链接可以单独在浏览器打开"
+					}
+				}
+			},
+			"*.youtube.com": {
+				".*": {
+					"sni": "www.google.cn",
+					"unVerifySsl": true
+				}
+			},
+			"*.youtu.be": {
+				".*": {
+					"sni": "www.google.cn",
+					"unVerifySsl": true
+				}
+			},
+			"*.youtube-nocookie.com": {
+				".*": {
+					"sni": "www.google.cn",
+					"unVerifySsl": true
+				}
+			},
+			"*.ggpht.com": {
+				".*": {
+					"sni": "www.google.cn",
+					"unVerifySsl": true
+				}
+			},
+			"i.ytimg.com": {
+				".*": {
+					"sni": "www.google.cn",
+					"unVerifySsl": true
+				}
+			},
+			"cdn.jsdelivr.net": {
+				"^/.*\\.(js|css|png|jpg|jpeg|gif|json)(\\?.*)?$": {
+					"proxy": "fastly.jsdelivr.net",
+					"backup": [
+						"gcore.jsdelivr.net"
+					]
+				}
+			},
+			"*.huggingface.co": {
+				".*": {
+					"sni": "huggingface.cn",
+					"verifyHost": "huggingface.cn"
+				}
+			},
+			"update.greasyfork.org": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"cn.vuejs.org": {
+				".*": {
+					"sni": "vuejs.org"
+				}
+			},
+			"*z-library.sk": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*z-lib.help": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"^.*(wikipedia|wikimedia|wikinews|wiktionary|wikiversity|wikidata|wikiquote|wikivoyage|wikifunctions|wikibooks).org$": {
+				".*": {
+					"sni": "mediawiki.org"
+				}
+			},
+			"*w.wiki": {
+				".*": {
+					"sni": "mediawiki.org"
+				}
+			},
+			"*reddit.com": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*redditstatic.com": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"redd.it": {
+				".*": {
+					"redirect": "www.reddit.com"
+				}
+			},
+			"*redd.it": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*redditmedia.com": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*steamcommunity.com": {
+				"^(?!/discussions|/Profile|/app.*/discussions).*$": {
+					"sni": "baidu.com",
+					"unVerifySsl": true,
+					"desc": "讨论区锁区,考虑不拦截丢给彩蛋"
+				}
+			},
+			"^(?!.*cloudflare).*steamstatic.com$": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true,
+					"desc": "steam社区数据不能也不需调整sni,直接直连"
+				}
+			},
+			"^(store|checkout)\\.steampowered\\.com$": {
+				".*": {
+					"sni": "baidu.com"
+				}
+			},
+			"external-content.duckduckgo.com": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*duckduckgo.com": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*onedrive.live.com": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*dropbox.com": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*f-droid.org": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"fdroid.org": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"*apkmirror.com": {
+				".*": {
+					"sni": "none",
+					"unVerifySsl": true
+				}
+			},
+			"*.claude.ai": {
+				".*": {
+					"sni": "claude.ai"
+				}
+			},
+			"*archive.org": {
+				".*": {
+					"sni": "baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"jsd.proxy.aks.moe": {
+				"^.*\\?DS_DOWNLOAD$": {
+					"requestReplace": {
+						"doDownload": true
+					},
+					"responseReplace": {
+						"doDownload": true
+					}
+				}
+			},
+			"fastly.jsdelivr.net": {
+				"^.*\\?DS_DOWNLOAD$": {
+					"requestReplace": {
+						"doDownload": true
+					},
+					"responseReplace": {
+						"doDownload": true
+					}
+				}
+			},
+			"jsdelivr.pai233.top": {
+				"^.*\\?DS_DOWNLOAD$": {
+					"requestReplace": {
+						"doDownload": true
+					},
+					"responseReplace": {
+						"doDownload": true
+					}
+				}
+			},
+			"raw.incept.pw": {
+				"^.*\\?DS_DOWNLOAD$": {
+					"requestReplace": {
+						"doDownload": true
+					},
+					"responseReplace": {
+						"doDownload": true
+					}
+				}
+			},
+			"packages.elastic.co": {
+				".*": {
+					"proxy": "elastic.proxy.ustclug.org"
+				}
+			},
+			"ppa.launchpad.net": {
+				".*": {
+					"proxy": "launchpad.proxy.ustclug.org"
+				}
+			},
+			"downloads.openwrt.org": {
+				".*": {
+					"proxy": "openwrt.proxy.ustclug.org"
+				}
+			},
+			"registry.npmjs.org": {
+				".*": {
+					"desc": "既然ds有NPM镜像了，这个就没什么必要了，先不配置了"
+				}
+			},
+			"repo1.maven.org": {
+				".*": {
+					"proxy": "maven.proxy.ustclug.org"
+				}
+			},
+			"*.instagram.com": {
+				".*": {
+					"sni": "g.cn",
+					"unVerifySsl": true
+				}
+			},
+			"*.cdninstagram.com": {
+				".*": {
+					"sni": "g.cn",
+					"unVerifySsl": true
+				}
+			},
+			"*.intercom.io": {
+				".*": {
+					"sni": "g.cn",
+					"unVerifySsl": true
+				}
+			},
+			"*startpage.com": {
+				".*": {
+					"sni": "www.baidu.com",
+					"unVerifySsl": true
+				}
+			},
+			"^(.+\\.)?x\\.com$": {
+				".*": {
+					"sni": "example.com",
+					"unVerifySsl": true
+				}
+			},
+			"*.x.com": {
+				".*": {
+					"sni": "example.com",
+					"unVerifySsl": true
+				}
+			},
+			"t.co": {
+				".*": {
+					"sni": "example.com",
+					"unVerifySsl": true
+				}
+			},
+			"twitter.com": {
+				".*": {
+					"sni": "example.com",
+					"unVerifySsl": true
+				}
+			},
+			"*.twitter.com": {
+				".*": {
+					"sni": "example.com",
+					"unVerifySsl": true
+				}
+			},
+			"*.twimg.com": {
+				".*": {
+					"sni": "example.com",
+					"unVerifySsl": true
+				}
+			}
+		},
+		"preSetIpList": {
+			"github.com": {
+				"20.200.245.247": true,
+				"20.27.177.113": true,
+				"20.205.243.166": true
+			},
+			"gist.github.com": {
+				"20.205.243.166": true,
+				"140.82.121.3": true,
+				"20.27.177.113": true,
+				"4.237.22.38": true
+			},
+			"github.dev": {
+				"20.43.185.14": true,
+				"20.99.227.183": true,
+				"51.137.3.17": true,
+				"52.224.38.193": true
+			},
+			"github.githubassets.com": {
+				"2606:50c0:8000::154": true,
+				"2606:50c0:8001::154": true,
+				"2606:50c0:8002::154": true,
+				"2606:50c0:8003::154": true,
+				"185.199.108.154": true,
+				"185.199.109.154": true,
+				"185.199.110.154": true,
+				"185.199.111.154": true
+			},
+			"*.githubusercontent.com": {
+				"185.199.111.133": true,
+				"185.199.108.133": true,
+				"185.199.109.133": true,
+				"185.199.110.133": true
+			},
+			"i.pximg.net": {
+				"210.140.139.132": true,
+				"210.140.139.137": true,
+				"203.137.29.48": true,
+				"210.140.139.134": true,
+				"203.137.29.49": true,
+				"210.140.139.133": true,
+				"210.140.139.135": true,
+				"203.137.29.47": true
+			},
+			"a.pixiv.org": {
+				"210.140.139.182": true,
+				"210.140.139.183": true,
+				"210.140.139.184": true
+			},
+			"api.fanbox.cc": {
+				"172.64.146.116": true
+			},
+			"*.fanbox.cc": {
+				"210.140.139.155": true
+			},
+			"^(aistudio|.*pa.clients6|apis|gemini|console.cloud|notebooklm|mail).google.com$": {
+				"47.102.115.14": false
+			},
+			"stitch.withgoogle.com": {
+				"47.102.115.14": false
+			},
+			"scholar.googleusercontent.com": {
+				"142.251.190.206": true,
+				"172.217.204.206": true,
+				"172.253.122.206": true
+			},
+			"(*account*|scholar).google.com": {
+				"172.217.204.206": true,
+				"142.251.189.206": true
+			},
+			"^(?!fonts).*(with)?google(apis|usercontent)?.com.*$": {
+				"142.251.189.206": {
+					"desc": "自动地区官方"
+				},
+				"142.251.190.206": true,
+				"172.253.122.206": true
+			},
+			"^(.*\\.)?usercontent\\.goog$": {
+				"47.102.115.14": {
+					"desc": "阿里云中转,日本,实测0.45s,首选"
+				}
+			},
+			"^.*(youtube.com|gstatic.com|youtube.nocookie.com|youtu.be|ggpht.com|i.ytimg.com|blogger.com|doodles.google|about.google|android.com|antigravity.google)$": {
+				"142.251.189.206": {
+					"desc": "自动地区官方"
+				},
+				"142.251.190.206": true,
+				"172.253.122.206": true,
+				"142.250.196.206": true,
+				"142.250.199.206": true,
+				"172.217.160.206": true,
+				"142.250.185.206": true
+			},
+			"*.youtube.com": {
+				"142.251.189.206": {
+					"desc": "自动地区官方"
+				},
+				"142.251.190.206": true,
+				"172.253.122.206": true,
+				"142.250.196.206": true,
+				"142.250.199.206": true,
+				"172.217.160.206": true,
+				"142.250.185.206": true
+			},
+			"*.youtu.be": {
+				"142.251.189.206": {
+					"desc": "自动地区官方"
+				}
+			},
+			"*.youtube-nocookie.com": {
+				"142.251.189.206": {
+					"desc": "自动地区官方"
+				},
+				"142.251.190.206": true,
+				"172.253.122.206": true,
+				"142.250.196.206": true,
+				"142.250.199.206": true,
+				"172.217.160.206": true,
+				"142.250.185.206": true
+			},
+			"*.ggpht.com": {
+				"142.251.189.206": {
+					"desc": "自动地区官方"
+				},
+				"142.251.190.206": true,
+				"172.253.122.206": true,
+				"142.250.196.206": true,
+				"142.250.199.206": true,
+				"172.217.160.206": true,
+				"142.250.185.206": true
+			},
+			"i.ytimg.com": {
+				"142.251.189.206": {
+					"desc": "自动地区官方"
+				},
+				"142.251.190.206": true,
+				"172.253.122.206": true,
+				"142.250.196.206": true,
+				"142.250.199.206": true,
+				"172.217.160.206": true,
+				"142.250.185.206": true
+			},
+			"*.gstatic.com": {
+				"142.251.189.206": {
+					"desc": "自动地区官方"
+				},
+				"142.251.190.206": true,
+				"172.253.122.206": true,
+				"142.250.196.206": true,
+				"142.250.199.206": true,
+				"172.217.160.206": true,
+				"142.250.185.206": true
+			},
+			"*.huggingface.co": {
+				"3.167.200.113": true
+			},
+			"*.greasyfork.org": {
+				"96.126.98.220": true,
+				"50.116.4.196": true
+			},
+			"*.cn-greasyfork.org": {
+				"96.126.98.220": true,
+				"50.116.4.196": true
+			},
+			"*.instagram.com": {
+				"163.70.159.174": true,
+				"57.144.144.34": true,
+				"57.144.216.34": true,
+				"157.240.229.174": true,
+				"57.144.188.34": true,
+				"157.240.210.174": true,
+				"157.240.252.174": true,
+				"102.132.97.174": true,
+				"31.13.94.174": true,
+				"31.13.85.174": true,
+				"102.132.104.174": true
+			},
+			"*.cdninstagram.com": {
+				"57.144.152.192": true,
+				"57.144.220.192": true,
+				"57.144.216.192": true
+			},
+			"*z-library.sk": {
+				"176.123.7.105": true
+			},
+			"*z-lib.help": {
+				"176.123.7.105": true
+			},
+			"upload.wikimedia.org": {
+				"208.80.153.240": true,
+				"185.15.58.240": true
+			},
+			"^.*(wikipedia|wikimedia|wikinews|wiktionary|wikiversity|wikidata|wikiquote|wikivoyage|wikifunctions).org$": {
+				"208.80.153.224": true,
+				"185.15.58.224": true
+			},
+			"*w.wiki": {
+				"208.80.153.224": true,
+				"185.15.58.224": true
+			},
+			"*reddit.com": {
+				"146.75.33.140": true
+			},
+			"*redditstatic.com": {
+				"146.75.33.140": true
+			},
+			"*redd.it": {
+				"146.75.33.140": true
+			},
+			"*redditmedia.com": {
+				"146.75.33.140": true
+			},
+			"community.cloudflare.steamstatic.com": {
+				"23.209.46.70": true,
+				"104.18.42.105": true,
+				"172.64.145.151": true
+			},
+			"clientconfig.akamai.steamstatic.com": {
+				" 23.208.12.191": true,
+				"23.32.91.19": true,
+				"2.16.168.104": true,
+				"2.16.168.109": true,
+				"23.32.91.17": true,
+				"23.208.12.174": true
+			},
+			"community.steamstatic.com": {
+				"146.75.47.52": true,
+				"151.101.91.52": true,
+				"199.232.163.52": true,
+				"146.75.115.52": true,
+				"199.232.215.52": true,
+				"199.232.211.52": true,
+				"151.101.79.52": true
+			},
+			"cdn.steamcommunity.com": {
+				"23.221.227.5": true
+			},
+			"*.steamcommunity.com": {
+				"23.209.217.19": true,
+				"23.15.140.216": true,
+				"104.79.200.218": true
+			},
+			"^(store|checkout)\\.steampowered\\.com$": {
+				"23.209.218.108": true,
+				"184.31.230.122": true,
+				"23.35.102.114": true,
+				"104.83.198.104": true,
+				"23.51.62.114": true,
+				"23.55.98.103": true
+			},
+			"*t.co": {
+				"172.67.172.22": true
+			},
+			"external-content.duckduckgo.com": {
+				"20.43.160.189": true
+			},
+			"*duckduckgo.com": {
+				"20.43.161.105": true
+			},
+			"*onedrive.live.com": {
+				"13.107.42.13": true
+			},
+			"*dropbox.com": {
+				"162.125.248.18": true
+			},
+			"forum.f-droid.org": {
+				"37.218.242.53": true
+			},
+			"*f-droid.org": {
+				"37.218.243.72": true
+			},
+			"fdroid.org": {
+				"37.218.243.72": true
+			},
+			"*apkmirror.com": {
+				"104.17.67.215": true
+			},
+			"*startpage.com": {
+				"67.63.58.139": true
+			},
+			"*.claude.ai": {
+				"2a01:4f8:c2c:123f:64:5:a04f:680a": true
+			},
+			"web-static.archive.org": {
+				"207.241.237.2": true
+			},
+			"*archive.org": {
+				"207.241.237.3": true
+			},
+			"cdn.jsdelivr.net": {
+				"104.16.89.20": true
+			},
+			"^(.+\\.)?x\\.com$": {
+				"151.101.66.146": true,
+				"151.101.130.146": true,
+				"151.101.2.146": true
+			},
+			"*.x.com": {
+				"151.101.2.146": true,
+				"151.101.194.146": true,
+				"151.101.66.146": true,
+				"151.101.130.146": true
+			},
+			"t.co": {
+				"151.101.2.146": true,
+				"151.101.66.146": true,
+				"151.101.130.146": true
+			},
+			"twitter.com": {
+				"151.101.2.146": true,
+				"151.101.194.146": true,
+				"151.101.66.146": true,
+				"151.101.130.146": true
+			},
+			"*.twitter.com": {
+				"151.101.2.146": true,
+				"151.101.194.146": true,
+				"151.101.66.146": true,
+				"151.101.130.146": true
+			},
+			"*.twimg.com": {
+				"199.232.172.159": true,
+				"151.101.2.146": true,
+				"151.101.194.146": true
+			},
+			"dns.alidns.com": {
+				"223.5.5.5": true,
+				"223.6.6.6": true
+			},
+			"*.alidns.com": {
+				"223.5.5.5": true,
+				"223.6.6.6": true
+			}
+		},
+		"whiteList": {
+			"*.icloud.com": true,
+			"*.lenovo.net": true,
+			"localhost": true,
+			"127.*.*.*": true,
+			"192.168.*.*": true,
+			"cn.*": null,
+			"192.168.*": null,
+			"*.00cdn.com": true,
+			"*.0daydown.com": true,
+			"*.0o0.ooo": true,
+			"*.10010.com": true,
+			"*.10086.com": true,
+			"*.10086cloud.com": true,
+			"*.114la.com": true,
+			"*.114yygh.com": true,
+			"*.115.com": true,
+			"*.123pan.com": true,
+			"*.126.com": true,
+			"*.126.net": true,
+			"*.127.net": true,
+			"*.139.com": true,
+			"*.163.com": true,
+			"*.163yun.com": true,
+			"*.1688.com": true,
+			"*.17173.com": true,
+			"*.178.com": true,
+			"*.17ce.com": true,
+			"*.17font.com": true,
+			"*.17k.com": true,
+			"*.199it.com": true,
+			"*.1ptba.com": true,
+			"*.1qimg.com": true,
+			"*.1qmsg.com": true,
+			"*.1tpic.com": true,
+			"*.1year.cc": true,
+			"*.1years.cc": true,
+			"*.21cn.com": true,
+			"*.21tb.com": true,
+			"*.2345.com": true,
+			"*.2cto.com": true,
+			"*.3322.cc": true,
+			"*.3366.com": true,
+			"*.33ss.tech": true,
+			"*.360.com": true,
+			"*.360buy.com": true,
+			"*.360buyimg.com": true,
+			"*.360doc.com": true,
+			"*.360in.com": true,
+			"*.360safe.com": true,
+			"*.36kr.com": true,
+			"*.39.net": true,
+			"*.3dmgame.com": true,
+			"*.4399.com": true,
+			"*.51.la": true,
+			"*.51.net": true,
+			"*.5173.com": true,
+			"*.5173cdn.com": true,
+			"*.51cto.com": true,
+			"*.51job.com": true,
+			"*.51ym.me": true,
+			"*.52audio.com": true,
+			"*.52yuwan.com": true,
+			"*.56.com": true,
+			"*.58.com": true,
+			"*.58pic.com": true,
+			"*.591mogu.com": true,
+			"*.616pic.com": true,
+			"*.699pic.com": true,
+			"*.71.am": true,
+			"*.7k7k.com": true,
+			"*.8686c.com": true,
+			"*.86ps.com": true,
+			"*.91.com": true,
+			"*.91118.com": true,
+			"*.91mjw.com": true,
+			"*.99.com": true,
+			"*.a9vg.com": true,
+			"*.aaplimg.com": true,
+			"*.abchina.com": true,
+			"*.accuweather.com": true,
+			"*.acfun.tv": true,
+			"*.acg.rip": true,
+			"*.acg.tv": true,
+			"*.acggate.net": true,
+			"*.acgvideo.com": true,
+			"*.acs.org": true,
+			"*.aday01.com": true,
+			"*.adf.ly": true,
+			"*.agora.io": true,
+			"*.aicdn.com": true,
+			"*.aicheren.com": true,
+			"*.aicoinstorge.com": true,
+			"*.aipai.com": true,
+			"*.air-matters.com": true,
+			"*.air-matters.io": true,
+			"*.airbnb.com": true,
+			"*.aito.auto": true,
+			"*.aiwebcom.com": true,
+			"*.aixifan.com": true,
+			"*.aizhan.com": true,
+			"*.akadns.net": true,
+			"*.akamaihd.net": true,
+			"*.akamaized.net": true,
+			"*.akarin.me": true,
+			"*.akarin.top": true,
+			"*.aldwx.com": true,
+			"*.aliapp.org": true,
+			"*.alibaba-inc.com": true,
+			"*.alibaba.com": true,
+			"*.alibabacloud.com": true,
+			"*.alibabausercontent.com": true,
+			"*.alicdn.com": true,
+			"*.alicloudccp.com": true,
+			"*.alidns.com": true,
+			"*.alikunlun.com": true,
+			"*.alikunlun.net": true,
+			"*.alimama.com": true,
+			"*.alipan.com": true,
+			"*.alipay.com": true,
+			"*.alipayobjects.com": true,
+			"*.alisports.com": true,
+			"*.aliued.com": true,
+			"*.aliyun.com": true,
+			"*.aliyuncs.com": true,
+			"*.aliyundrive.com": true,
+			"*.aliyunpds.com": true,
+			"*.allhistory.com": true,
+			"*.alltuu.com": true,
+			"*.amap.com": true,
+			"*.amd.com": true,
+			"*.ancda.com": true,
+			"*.animebytes.tv": true,
+			"*.anjuke.com": true,
+			"*.anquan.org": true,
+			"*.ant.design": true,
+			"*.antfin-inc.com": true,
+			"*.antfin.com": true,
+			"*.antgroup.com": true,
+			"*.antpcdn.com": true,
+			"*.anw.red": true,
+			"*.anyway.fm": true,
+			"*.anzhi.com": true,
+			"*.appclub.in": true,
+			"*.appgame.com": true,
+			"*.appinn.com": true,
+			"*.appinn.net": true,
+			"*.apple-cloudkit.com": true,
+			"*.apple.co": true,
+			"*.apple.com": true,
+			"*.appletuan.com": true,
+			"*.appstore.com": true,
+			"*.aps.org": true,
+			"*.archlinux.org": true,
+			"*.archlinuxcn.org": true,
+			"*.areyoucereal.com": true,
+			"*.arubanetworks.com": true,
+			"*.atomicstryker.net": true,
+			"*.augix.me": true,
+			"*.autonavi.com": true,
+			"*.awesome-hd.me": true,
+			"*.axhub.im": true,
+			"*.axshare.com": true,
+			"*.axure.org": true,
+			"*.axureux.com": true,
+			"*.b612.net": true,
+			"*.babybus.com": true,
+			"*.baidu.com": true,
+			"*.baidubcr.com": true,
+			"*.baiducontent.com": true,
+			"*.baidupan.com": true,
+			"*.baidupcs.com": true,
+			"*.baidustatic.com": true,
+			"*.baiduwp.com": true,
+			"*.baiduyundns.com": true,
+			"*.baiduyundns.net": true,
+			"*.baimiaoapp.com": true,
+			"*.bankcomm.com": true,
+			"*.baomihua.com": true,
+			"*.baomitu.com": true,
+			"*.baozoumanhua.com": true,
+			"*.battle.net": true,
+			"*.bbtree.com": true,
+			"*.bcebos.com": true,
+			"*.bcedns.com": true,
+			"*.bcedns.net": true,
+			"*.bcy.net": true,
+			"*.bdatu.com": true,
+			"*.bdimg.com": true,
+			"*.bdstatic.com": true,
+			"*.bdydns.com": true,
+			"*.bdydns.net": true,
+			"*.behe.com": true,
+			"*.beianbeian.com": true,
+			"*.beisen.com": true,
+			"*.beitaichufang.com": true,
+			"*.bejson.com": true,
+			"*.bendibao.com": true,
+			"*.bible.com": true,
+			"*.biliapi.com": true,
+			"*.biliapi.net": true,
+			"*.bilibili.com": true,
+			"*.bilibili.tv": true,
+			"*.bilicomic.com": true,
+			"*.biligame.com": true,
+			"*.biligame.net": true,
+			"*.bilivideo.com": true,
+			"*.bitbucket.org": true,
+			"*.blackyau.cc": true,
+			"*.blizzard.com": true,
+			"*.blogchina.com": true,
+			"*.blogjava.net": true,
+			"*.bluedoc.io": true,
+			"*.booking.com": true,
+			"*.bootcss.com": true,
+			"*.bqtalk.com": true,
+			"*.broadcasthe.net": true,
+			"*.bstatic.com": true,
+			"*.bt0.com": true,
+			"*.btdx8.com": true,
+			"*.btsync.org": true,
+			"*.btyingshi.com": true,
+			"*.bumimi.com": true,
+			"*.bybbs.org": true,
+			"*.byd.com": true,
+			"*.bytecdntp.com": true,
+			"*.ca001.com": true,
+			"*.cachemoment.com": true,
+			"*.cailianpress.com": true,
+			"*.caiyunapp.com": true,
+			"*.camera360.com": true,
+			"*.ccb.com": true,
+			"*.ccgslb.com": true,
+			"*.ccgslb.net": true,
+			"*.cckefu.net": true,
+			"*.cckefu3.com": true,
+			"*.cctv.com": true,
+			"*.cctvpic.com": true,
+			"*.cdn-apple.com": true,
+			"*.cdn.hockeyapp.net": true,
+			"*.cdnbee.com": true,
+			"*.cdndm.com": true,
+			"*.cdndm5.com": true,
+			"*.cdnjs.com": true,
+			"*.cdnst.net": true,
+			"*.cdntip.com": true,
+			"*.cdog.me": true,
+			"*.ceair.com": true,
+			"*.cebbank.com": true,
+			"*.cee.network": true,
+			"*.chainnews.com": true,
+			"*.chaoxing.com": true,
+			"*.chdbits.co": true,
+			"*.china.com": true,
+			"*.chinanetcenter.com": true,
+			"*.chinaso.com": true,
+			"*.chinassl.net": true,
+			"*.chinaunix.net": true,
+			"*.chinauos.com": true,
+			"*.chinaz.com": true,
+			"*.chiphell.com": true,
+			"*.chongdiantou.com": true,
+			"*.chuangzaoshi.com": true,
+			"*.chuimg.com": true,
+			"*.chunyu.mobi": true,
+			"*.chunyuanfood.com": true,
+			"*.ciligod.com": true,
+			"*.citicbank.com": true,
+			"*.classix-unlimited.co.uk": true,
+			"*.cli.im": true,
+			"*.clouddn.com": true,
+			"*.cloudinary.com": true,
+			"*.cloudxns.net": true,
+			"*.cmbchina.com": true,
+			"*.cmbimg.com": true,
+			"*.cn-ki.net": true,
+			"*.cn.engadget.com": true,
+			"*.cnbeta.com": true,
+			"*.cnbetacdn.com": true,
+			"*.cnblogs.com": true,
+			"*.cnki.net": true,
+			"*.cnsageo.com": true,
+			"*.cnzz.com": true,
+			"*.cnzz.net": true,
+			"*.code4app.com": true,
+			"*.coding.io": true,
+			"*.coding.me": true,
+			"*.coding.net": true,
+			"*.coloros.com": true,
+			"*.comicat.org": true,
+			"*.coolapk.com": true,
+			"*.coolpad.com": true,
+			"*.cootekservice.com": true,
+			"*.cowtransfer.com": true,
+			"*.cqvip.com": true,
+			"*.csair.com": true,
+			"*.csdn.net": true,
+			"*.css-js.com": true,
+			"*.css.net": true,
+			"*.css.network": true,
+			"*.ct10000.com": true,
+			"*.ctrip.com": true,
+			"*.cupfox.app": true,
+			"*.d7vg.com": true,
+			"*.damengxiang.me": true,
+			"*.dandanplay.com": true,
+			"*.dangbei.com": true,
+			"*.dangdang.com": true,
+			"*.daocloud.io": true,
+			"*.datagrand.com": true,
+			"*.dbankcdn.com": true,
+			"*.ddos.cc": true,
+			"*.ddrk.me": true,
+			"*.deepin.com": true,
+			"*.deepin.org": true,
+			"*.deepinos.org": true,
+			"*.deepseek.com": true,
+			"*.deliwenku.com": true,
+			"*.dfcfw.com": true,
+			"*.dgtle.com": true,
+			"*.dianping.com": true,
+			"*.didialift.com": true,
+			"*.didiglobal.com": true,
+			"*.dilidili.com": true,
+			"*.dilidili.wang": true,
+			"*.dingtalk.com": true,
+			"*.dingtalkapps.com": true,
+			"*.diybeta.com": true,
+			"*.diyvm.com": true,
+			"*.dji.com": true,
+			"*.dji.net": true,
+			"*.dm5.com": true,
+			"*.dmzj.com": true,
+			"*.dns.com": true,
+			"*.dnspao.com": true,
+			"*.doc88.com": true,
+			"*.docer.com": true,
+			"*.docin.com": true,
+			"*.docschina.org": true,
+			"*.doh.pub": true,
+			"*.dopa.com": true,
+			"*.douban.*": true,
+			"*.douban.com": true,
+			"*.douban.fm": true,
+			"*.doubanio.com": true,
+			"*.doubleclick.net": true,
+			"*.douyin.com": true,
+			"*.douyincdn.com": true,
+			"*.douyinliving.com": true,
+			"*.douyinvod.com": true,
+			"*.douyu.com": true,
+			"*.douyutv.com": true,
+			"*.doyoo.net": true,
+			"*.doyoudo.com": true,
+			"*.dpfile.com": true,
+			"*.draw.io": true,
+			"*.drivergenius.com": true,
+			"*.dsxys.com": true,
+			"*.duanwenxue.com": true,
+			"*.duguletian.com": true,
+			"*.duokan.com": true,
+			"*.duoshao.app": true,
+			"*.duoshao.net": true,
+			"*.duoshuo.com": true,
+			"*.duowan.com": true,
+			"*.dwstatic.com": true,
+			"*.dxycdn.com": true,
+			"*.dygod.net": true,
+			"*.dytt8.net": true,
+			"*.easou.com": true,
+			"*.eastmoney.com": true,
+			"*.ecitic.com": true,
+			"*.edifier.com": true,
+			"*.eebbk.com": true,
+			"*.eeboard.com": true,
+			"*.eggjs.org": true,
+			"*.ele.me": true,
+			"*.elemecdn.com": true,
+			"*.elong.com": true,
+			"*.elsevier.com": true,
+			"*.empornium.me": true,
+			"*.enkj.com": true,
+			"*.epicgames.com": true,
+			"*.epubw.com": true,
+			"*.erp321.com": true,
+			"*.etao.com": true,
+			"*.eudic.net": true,
+			"*.ewei.com": true,
+			"*.fang.com": true,
+			"*.fatetypo.xyz": true,
+			"*.feiliao.com": true,
+			"*.feishucdn.com": true,
+			"*.feng.com": true,
+			"*.fengkongcloud.com": true,
+			"*.fengniao.com": true,
+			"*.ffalcon.com": true,
+			"*.figma.cool": true,
+			"*.figmachina.com": true,
+			"*.figmacn.com": true,
+			"*.fiio.com": true,
+			"*.fir.im": true,
+			"*.firefox.com": true,
+			"*.fj12379.com": true,
+			"*.fjdzyz.com": true,
+			"*.fjgdwl.com": true,
+			"*.fjhxbank.com": true,
+			"*.fliggy.com": true,
+			"*.flomoapp.com": true,
+			"*.flow.ci": true,
+			"*.flyertea.com": true,
+			"*.fnnas.com": true,
+			"*.fontke.com": true,
+			"*.foundertype.com": true,
+			"*.foxirj.com": true,
+			"*.frdic.com": true,
+			"*.freebuf.com": true,
+			"*.freeziti.com": true,
+			"*.fromgeek.com": true,
+			"*.futu5.com": true,
+			"*.futunn.com": true,
+			"*.fydeos.com": true,
+			"*.fzzfgjj.com": true,
+			"*.g-cores.com": true,
+			"*.galstars.net": true,
+			"*.gamersky.com": true,
+			"*.gandi.net": true,
+			"*.ganji.com": true,
+			"*.gank.io": true,
+			"*.gazellegames.net": true,
+			"*.gcores.com": true,
+			"*.geetest.com": true,
+			"*.geilicdn.com": true,
+			"*.getfedora.org": true,
+			"*.getpricetag.com": true,
+			"*.getui.com": true,
+			"*.gfan.com": true,
+			"*.gifshow.com": true,
+			"*.gitee.com": true,
+			"*.gitee.io": true,
+			"*.godic.net": true,
+			"*.golaravel.com": true,
+			"*.goofish.com": true,
+			"*.googletagmanager.com": true,
+			"*.gratisography.com": true,
+			"*.growingio.com": true,
+			"*.gtimg.com": true,
+			"*.guazi.com": true,
+			"*.guokr.com": true,
+			"*.gwdang.com": true,
+			"*.h-ui.net": true,
+			"*.h2os.com": true,
+			"*.hacpai.com": true,
+			"*.haitum.com": true,
+			"*.halyul.cc": true,
+			"*.hao123.com": true,
+			"*.haosou.com": true,
+			"*.happyeo.com": true,
+			"*.harmonyos.com": true,
+			"*.hasee.com": true,
+			"*.hdb.com": true,
+			"*.hdbits.org": true,
+			"*.hdchina.org": true,
+			"*.hddolby.com": true,
+			"*.hdhome.org": true,
+			"*.hdsky.me": true,
+			"*.hdslb.com": true,
+			"*.hdslb.net": true,
+			"*.hejie.me": true,
+			"*.heweather.com": true,
+			"*.hexun.com": true,
+			"*.hexunimg.com": true,
+			"*.hicloud.com": true,
+			"*.hihonor.com": true,
+			"*.hikvision.com": true,
+			"*.hitv.com": true,
+			"*.hiwifi.com": true,
+			"*.homestyler.com": true,
+			"*.hommk.com": true,
+			"*.hongxiu.com": true,
+			"*.honor.com": true,
+			"*.hostbuf.com": true,
+			"*.hostker.com": true,
+			"*.hotmail.com": true,
+			"*.houxu.app": true,
+			"*.huaban.com": true,
+			"*.huabanimg.com": true,
+			"*.huanmusic.com": true,
+			"*.huanqiu.com": true,
+			"*.huawei.com": true,
+			"*.huaweicloud.com": true,
+			"*.huiji.wiki": true,
+			"*.huijistatic.com": true,
+			"*.huijiwiki.com": true,
+			"*.hujiang.com": true,
+			"*.hunan-bank.com": true,
+			"*.huomao.com": true,
+			"*.hupu.com": true,
+			"*.huxiu.com": true,
+			"*.huxiucdn.com": true,
+			"*.huya.com": true,
+			"*.hxcdn.net": true,
+			"*.hxjyb.com": true,
+			"*.hy233.tv": true,
+			"*.i-meto.com": true,
+			"*.iapps.im": true,
+			"*.iaweg.com": true,
+			"*.iaxure.com": true,
+			"*.ibm.com": true,
+			"*.ibruce.info": true,
+			"*.ibucm.com": true,
+			"*.icetorrent.org": true,
+			"*.iciba.com": true,
+			"*.icloud-content.com": true,
+			"*.idqqimg.com": true,
+			"*.ieee.org": true,
+			"*.iesdouyin.com": true,
+			"*.ifanr.com": true,
+			"*.ifanr.in": true,
+			"*.ifdream.net": true,
+			"*.ifeng.com": true,
+			"*.ifengimg.com": true,
+			"*.ifigma.design": true,
+			"*.igamecj.com": true,
+			"*.iguoguo.net": true,
+			"*.iguxuan.com": true,
+			"*.iina.io": true,
+			"*.ijinshan.com": true,
+			"*.iknoworld.net": true,
+			"*.iknowwhatyoudownload.com": true,
+			"*.im9.com": true,
+			"*.imiku.me": true,
+			"*.imooc.com": true,
+			"*.imququ.com": true,
+			"*.indienova.com": true,
+			"*.infinitynewtab.com": true,
+			"*.infoq.com": true,
+			"*.insta360.com": true,
+			"*.installbi.me": true,
+			"*.intercomcdn.com": true,
+			"*.ip-api.com": true,
+			"*.ip-cdn.com": true,
+			"*.ip.la": true,
+			"*.ip.sb": true,
+			"*.ip138.com": true,
+			"*.ipip.net": true,
+			"*.iplaysoft.com": true,
+			"*.ipv6-test.com": true,
+			"*.iqihang.com": true,
+			"*.iqing.in": true,
+			"*.iqiyi.com": true,
+			"*.iqiyipic.com": true,
+			"*.irs01.com": true,
+			"*.isharepc.com": true,
+			"*.it168.com": true,
+			"*.iteye.com": true,
+			"*.ithome.com": true,
+			"*.itjuzi.com": true,
+			"*.ixigua.com": true,
+			"*.jandan.net": true,
+			"*.java.com": true,
+			"*.javaeye.com": true,
+			"*.jb51.net": true,
+			"*.jcodecraeer.com": true,
+			"*.jd.com": true,
+			"*.jd.hk": true,
+			"*.jdkindle.com": true,
+			"*.jdpay.com": true,
+			"*.jetbrains.com": true,
+			"*.jfdaily.com": true,
+			"*.jfrft.com": true,
+			"*.jhdec.com": true,
+			"*.jianguoyun.com": true,
+			"*.jianshu.*": true,
+			"*.jianshu.com": true,
+			"*.jianshu.io": true,
+			"*.jianshuapi.com": true,
+			"*.jiathis.com": true,
+			"*.jidian.im": true,
+			"*.jiemian.com": true,
+			"*.jikexueyuan.com": true,
+			"*.jikipedia.com": true,
+			"*.jinshuju.net": true,
+			"*.jisuanke.com": true,
+			"*.jomodns.com": true,
+			"*.joyneop.xyz": true,
+			"*.joyyang.com": true,
+			"*.jpopsuki.eu": true,
+			"*.jqhtml.com": true,
+			"*.js.design": true,
+			"*.jsdelivr.com": true,
+			"*.juejin.im": true,
+			"*.juji.tv": true,
+			"*.kaiyanapp.com": true,
+			"*.kan300.com": true,
+			"*.kankan.com": true,
+			"*.kanzhun.com": true,
+			"*.kaspersky-labs.com": true,
+			"*.kcdnvip.com": true,
+			"*.ke.com": true,
+			"*.keepcdn.com": true,
+			"*.keepfrds.com": true,
+			"*.kekenet.com": true,
+			"*.kele5240.com": true,
+			"*.kf5.com": true,
+			"*.kingsoft.com": true,
+			"*.kkmh.com": true,
+			"*.kmf.com": true,
+			"*.knewone.com": true,
+			"*.knownsec.com": true,
+			"*.ksosoft.com": true,
+			"*.ksyun.com": true,
+			"*.ksyungslb.com": true,
+			"*.ku6.com": true,
+			"*.kuaidi100.com": true,
+			"*.kuaishou.com": true,
+			"*.kuaizhan.com": true,
+			"*.kugou.com": true,
+			"*.kujiale.com": true,
+			"*.kunlunaq.com": true,
+			"*.kunlunar.com": true,
+			"*.kunlunca.com": true,
+			"*.kunluncan.com": true,
+			"*.kunlunea.com": true,
+			"*.kunlungem.com": true,
+			"*.kunlungr.com": true,
+			"*.kunlunhuf.com": true,
+			"*.kunlunle.com": true,
+			"*.kunlunli.com": true,
+			"*.kunlunno.com": true,
+			"*.kunlunpi.com": true,
+			"*.kunlunra.com": true,
+			"*.kunlunsa.com": true,
+			"*.kunlunsc.com": true,
+			"*.kunlunsl.com": true,
+			"*.kunlunso.com": true,
+			"*.kunlunta.com": true,
+			"*.kunlunvi.com": true,
+			"*.kunlunwe.com": true,
+			"*.kyoceraconnect.com": true,
+			"*.lackar.com": true,
+			"*.lagou.com": true,
+			"*.lanhuapp.com": true,
+			"*.lanjinger.com": true,
+			"*.lany.me": true,
+			"*.lanyus.com": true,
+			"*.lanzous.com": true,
+			"*.lanzoux.com": true,
+			"*.laravel-china.org": true,
+			"*.layui.com": true,
+			"*.lbesec.com": true,
+			"*.le.com": true,
+			"*.lecloud.com": true,
+			"*.leetcode-cn.com": true,
+			"*.lemicp.com": true,
+			"*.lenovomobile.com": true,
+			"*.letv.com": true,
+			"*.letvimg.com": true,
+			"*.lianjia.com": true,
+			"*.liantu.com": true,
+			"*.liaoxuefeng.com": true,
+			"*.licdn.com": true,
+			"*.liepin.com": true,
+			"*.lifan.ooo": true,
+			"*.likefont.com": true,
+			"*.lilithgames.com": true,
+			"*.linuxidc.com": true,
+			"*.livechina.com": true,
+			"*.liyin.date": true,
+			"*.lizhi.fm": true,
+			"*.lizhi.io": true,
+			"*.lkkdesign.com": true,
+			"*.lncld.net": true,
+			"*.locoy.com": true,
+			"*.locvps.com": true,
+			"*.lofter.com": true,
+			"*.loj.ac": true,
+			"*.loli.net": true,
+			"*.lolinet.com": true,
+			"*.longzhu.com": true,
+			"*.lucifr.com": true,
+			"*.ludashi.com": true,
+			"*.luogu.org": true,
+			"*.luojilab.com": true,
+			"*.luoo.net": true,
+			"*.lvmama.com": true,
+			"*.lwl12.com": true,
+			"*.ly.com": true,
+			"*.lyjsws.com": true,
+			"*.m-team.cc": true,
+			"*.macpaw.com": true,
+			"*.macrr.com": true,
+			"*.macw.com": true,
+			"*.macwk.com": true,
+			"*.madsrevolution.net": true,
+			"*.magi.com": true,
+			"*.mail4geek.com": true,
+			"*.mamecn.com": true,
+			"*.manmanbuy.com": true,
+			"*.maoyan.com": true,
+			"*.maoyun.tv": true,
+			"*.masadora.net": true,
+			"*.mastergo.com": true,
+			"*.maxfox.me": true,
+			"*.mcbbs.net": true,
+			"*.mdnice.com": true,
+			"*.mdui.org": true,
+			"*.me.com": true,
+			"*.mediav.com": true,
+			"*.megvii.com": true,
+			"*.meican.com": true,
+			"*.meiin.com": true,
+			"*.meijutw.com": true,
+			"*.meipai.com": true,
+			"*.meiqia.com": true,
+			"*.meitu.com": true,
+			"*.meituan.com": true,
+			"*.meituan.net": true,
+			"*.meitudata.com": true,
+			"*.meitustat.com": true,
+			"*.meixincdn.com": true,
+			"*.meizu.com": true,
+			"*.mengniang.org": true,
+			"*.mgtv.com": true,
+			"*.mi-img.com": true,
+			"*.mi.com": true,
+			"*.mianshiya.com": true,
+			"*.miaopai.com": true,
+			"*.microbit.org": true,
+			"*.midifan.com": true,
+			"*.mihoyo.com": true,
+			"*.mikanani.me": true,
+			"*.minapp.com": true,
+			"*.mindstore.io": true,
+			"*.mingdao.com": true,
+			"*.miui.com": true,
+			"*.miwifi.com": true,
+			"*.mls-cdn.com": true,
+			"*.mmstat.com": true,
+			"*.mmtrix.com": true,
+			"*.mob.com": true,
+			"*.mobike.com": true,
+			"*.moe.im": true,
+			"*.moe123.net": true,
+			"*.moegirl.org": true,
+			"*.moetransit.com": true,
+			"*.mojidoc.com": true,
+			"*.moke.com": true,
+			"*.mokeedev.com": true,
+			"*.momentcdn.com": true,
+			"*.momoyu.cc": true,
+			"*.moonvy.com": true,
+			"*.morethan.tv": true,
+			"*.mozilla.org": true,
+			"*.mp4ba.cc": true,
+			"*.msftconnecttest.com": true,
+			"*.mtyun.com": true,
+			"*.mu6.me": true,
+			"*.mubu.com": true,
+			"*.muchong.com": true,
+			"*.mukewang.com": true,
+			"*.mumayi.com": true,
+			"*.muscache.com": true,
+			"*.mxhichina.com": true,
+			"*.myanonamouse.net": true,
+			"*.myapp.com": true,
+			"*.mydrivers.com": true,
+			"*.myip.la": true,
+			"*.myqcloud.com": true,
+			"*.myzaker.com": true,
+			"*.mzstatic.com": true,
+			"*.naixue.com": true,
+			"*.nanyangpt.com": true,
+			"*.nature.com": true,
+			"*.ncore.cc": true,
+			"*.nekonazo.com": true,
+			"*.netease.com": true,
+			"*.netease.im": true,
+			"*.netseer.com": true,
+			"*.netspeedtestmaster.com": true,
+			"*.newsmth.net": true,
+			"*.ngacn.cc": true,
+			"*.nim-lang-cn.org": true,
+			"*.nipic.com": true,
+			"*.nlark.com": true,
+			"*.nobook.com": true,
+			"*.nocode.com": true,
+			"*.now.sh": true,
+			"*.nowcoder.com": true,
+			"*.nowcoder.net": true,
+			"*.ntp.org": true,
+			"*.nuomi.com": true,
+			"*.nvidia.com": true,
+			"*.nyato.com": true,
+			"*.obsapp.com": true,
+			"*.oekaki.so": true,
+			"*.office.net": true,
+			"*.office365.com": true,
+			"*.okii.com": true,
+			"*.omico.me": true,
+			"*.onekbit.com": true,
+			"*.oneplus.com": true,
+			"*.oneplusbbs.com": true,
+			"*.onlinedown.net": true,
+			"*.open-open.com": true,
+			"*.open.cd": true,
+			"*.oppo.com": true,
+			"*.ops.moe": true,
+			"*.oracle.com": true,
+			"*.oray.com": true,
+			"*.oray.net": true,
+			"*.orayimg.com": true,
+			"*.oschina.io": true,
+			"*.oschina.net": true,
+			"*.ourbits.club": true,
+			"*.ourdvs.com": true,
+			"*.ourdvsss.com": true,
+			"*.oursketch.com": true,
+			"*.outlook.com": true,
+			"*.pag.art": true,
+			"*.paipai.com": true,
+			"*.panda.tv": true,
+			"*.panduoduo.net": true,
+			"*.paperpass.com": true,
+			"*.passthepopcorn.me": true,
+			"*.pc6.com": true,
+			"*.pcbeta.com": true,
+			"*.pdcicons.ml": true,
+			"*.pdim.gs": true,
+			"*.pengyou.com": true,
+			"*.pexels.com": true,
+			"*.pgyer.com": true,
+			"*.phonegap100.com": true,
+			"*.phpcomposer.com": true,
+			"*.piaoquantv.com": true,
+			"*.picc.com": true,
+			"*.pingan.com": true,
+			"*.pingwest.com": true,
+			"*.planetmeican.com": true,
+			"*.plex.tv": true,
+			"*.polyfill.io": true,
+			"*.pomotodo.com": true,
+			"*.ppgame.com": true,
+			"*.pplink.link": true,
+			"*.ppsimg.com": true,
+			"*.pptv.com": true,
+			"*.privatehd.to": true,
+			"*.processon.com": true,
+			"*.psbc.com": true,
+			"*.psnine.com": true,
+			"*.pstatp.com": true,
+			"*.pterclub.com": true,
+			"*.pythonclub.org": true,
+			"*.qbox.me": true,
+			"*.qcc.com": true,
+			"*.qcloud.com": true,
+			"*.qcloudcdn.com": true,
+			"*.qcwgg.com": true,
+			"*.qdaily.com": true,
+			"*.qdan.me": true,
+			"*.qdmm.com": true,
+			"*.qeeyou.com": true,
+			"*.qhimg.com": true,
+			"*.qhmsg.com": true,
+			"*.qhres.com": true,
+			"*.qianxin.com": true,
+			"*.qichacha.com": true,
+			"*.qidian.com": true,
+			"*.qihucdn.com": true,
+			"*.qimiaomh.com": true,
+			"*.qingmang.me": true,
+			"*.qingting.fm": true,
+			"*.qiniu.com": true,
+			"*.qiniucdn.com": true,
+			"*.qiniudn.com": true,
+			"*.qiniudns.com": true,
+			"*.qiniup.com": true,
+			"*.qiniuts.com": true,
+			"*.qiuziti.com": true,
+			"*.qiyi.com": true,
+			"*.qiyipic.com": true,
+			"*.qiyukf.com": true,
+			"*.qnssl.com": true,
+			"*.qq.com": true,
+			"*.qqmail.com": true,
+			"*.qqurl.com": true,
+			"*.qqzzz.net": true,
+			"*.quanmingjiexi.com": true,
+			"*.qudong.com": true,
+			"*.qunar.com": true,
+			"*.qweather.com": true,
+			"*.qwen.ai": true,
+			"*.qyer.com": true,
+			"*.qyerstatic.com": true,
+			"*.rapoo.com": true,
+			"*.rarbg.to": true,
+			"*.raychase.net": true,
+			"*.realme.com": true,
+			"*.redacted.ch": true,
+			"*.renren.com": true,
+			"*.renrenche.com": true,
+			"*.renrendoc.com": true,
+			"*.researchgate.net": true,
+			"*.rework.tools": true,
+			"*.rkecloud.com": true,
+			"*.rkidc.net": true,
+			"*.rlcdn.com": true,
+			"*.rom.mk": true,
+			"*.ronghub.com": true,
+			"*.rr.tv": true,
+			"*.rrfmn.com": true,
+			"*.rrimg.com": true,
+			"*.rsc.org": true,
+			"*.ruanmei.com": true,
+			"*.ruanyifeng.com": true,
+			"*.ruby-china.org": true,
+			"*.ruguoapp.com": true,
+			"*.runoob.com": true,
+			"*.s-reader.com": true,
+			"*.sandai.net": true,
+			"*.sankuai.com": true,
+			"*.sarm.net": true,
+			"*.sb.sb": true,
+			"*.sc115.com": true,
+			"*.sciencedirect.com": true,
+			"*.sciencemag.org": true,
+			"*.sciminer.tech": true,
+			"*.scofd.com": true,
+			"*.scomper.me": true,
+			"*.sdbeta.com": true,
+			"*.sdo.com": true,
+			"*.seafile.com": true,
+			"*.seele.tech": true,
+			"*.seewo.com": true,
+			"*.segmentfault.com": true,
+			"*.sekorm.com": true,
+			"*.servicewechat.com": true,
+			"*.sf-express.com": true,
+			"*.shejijia.com": true,
+			"*.shidianguji.com": true,
+			"*.shikezhi.com": true,
+			"*.shimo.im": true,
+			"*.shiyanlou.com": true,
+			"*.shssp.org": true,
+			"*.shxibank.com": true,
+			"*.shyywz.com": true,
+			"*.sigmaaldrich.com": true,
+			"*.sigujiexi.com": true,
+			"*.sina.com": true,
+			"*.sinaapp.com": true,
+			"*.since1989.org": true,
+			"*.siweiearth.com": true,
+			"*.sketchchina.com": true,
+			"*.slack.com": true,
+			"*.sm.ms": true,
+			"*.smart2pay.com": true,
+			"*.smartgslb.com": true,
+			"*.smartisan.com": true,
+			"*.smzdm.com": true,
+			"*.snapdrop.net": true,
+			"*.snssdk.com": true,
+			"*.snwx.com": true,
+			"*.so.com": true,
+			"*.sobot.com": true,
+			"*.sogo.com": true,
+			"*.sogou.com": true,
+			"*.sogoucdn.com": true,
+			"*.sohu-inc.com": true,
+			"*.sohu.com": true,
+			"*.sohucs.com": true,
+			"*.soku.com": true,
+			"*.solidot.org": true,
+			"*.songshuhui.net": true,
+			"*.soso.com": true,
+			"*.soufun.com": true,
+			"*.sourcegcdn.com": true,
+			"*.speedtest.net": true,
+			"*.springer.com": true,
+			"*.springerlink.com": true,
+			"*.springleaf-biomax.com": true,
+			"*.springsunday.net": true,
+			"*.sspai.com": true,
+			"*.stargame.com": true,
+			"*.staticdn.net": true,
+			"*.staticfile.org": true,
+			"*.steamcn.com": true,
+			"*.steamcontent.com": true,
+			"*.subhd.tv": true,
+			"*.sui.com": true,
+			"*.suning.com": true,
+			"*.surface.wiki": true,
+			"*.sznews.com": true,
+			"*.t.tt": true,
+			"*.taichi.graphics": true,
+			"*.taihe.com": true,
+			"*.takungpao.com": true,
+			"*.talkingdata.com": true,
+			"*.tangdou.com": true,
+			"*.tangdouddn.com": true,
+			"*.tangdouedn.com": true,
+			"*.tanx.com": true,
+			"*.taobao.com": true,
+			"*.taobao.org": true,
+			"*.taobaocdn.com": true,
+			"*.tapdb.net": true,
+			"*.tapimg.com": true,
+			"*.taptap.com": true,
+			"*.tbcache.com": true,
+			"*.tcdn.qq.com": true,
+			"*.tcl.com": true,
+			"*.teambition.com": true,
+			"*.teamviewer.com": true,
+			"*.teandy.com": true,
+			"*.tencent-cloud.com": true,
+			"*.tencent-cloud.net": true,
+			"*.tencent.com": true,
+			"*.tencentmind.com": true,
+			"*.tengshiauto.com": true,
+			"*.tenpay.com": true,
+			"*.tenxcloud.com": true,
+			"*.test-ipv6.com": true,
+			"*.tgbus.com": true,
+			"*.thefuture.top": true,
+			"*.thomsonreuters.com": true,
+			"*.tianyancha.com": true,
+			"*.tietuku.com": true,
+			"*.tigerlust.com": true,
+			"*.tingyun.com": true,
+			"*.tinyservices.net": true,
+			"*.tinywow.com": true,
+			"*.tjupt.org": true,
+			"*.tmall.com": true,
+			"*.tmall.hk": true,
+			"*.todesk.com": true,
+			"*.tool.lu": true,
+			"*.tophub.today": true,
+			"*.totheglory.im": true,
+			"*.toushibao.com": true,
+			"*.toutiao.com": true,
+			"*.toutiao.io": true,
+			"*.toutiaoimg.com": true,
+			"*.tower.im": true,
+			"*.trontv.com": true,
+			"*.truevue.org": true,
+			"*.ttt.tt": true,
+			"*.tuchong.com": true,
+			"*.tudou.com": true,
+			"*.tuicool.com": true,
+			"*.tuna.moe": true,
+			"*.tuniu.com": true,
+			"*.typeisbeautiful.com": true,
+			"*.u9u9.com": true,
+			"*.ubuntukylin.com": true,
+			"*.ucweb.com": true,
+			"*.ucxinwen.com": true,
+			"*.udache.com": true,
+			"*.udacity.com": true,
+			"*.uedna.com": true,
+			"*.uigreat.com": true,
+			"*.uisdc.com": true,
+			"*.uisheji.com": true,
+			"*.umeng.com": true,
+			"*.umengcloud.com": true,
+			"*.umetrip.com": true,
+			"*.undraw.co": true,
+			"*.uning.com": true,
+			"*.upai.com": true,
+			"*.upaiyun.com": true,
+			"*.upyun.com": true,
+			"*.ustclug.org": true,
+			"*.uuu.moe": true,
+			"*.uxengine.net": true,
+			"*.v-56.com": true,
+			"*.vamaker.com": true,
+			"*.vaptcha.net": true,
+			"*.veryzhun.com": true,
+			"*.vhall.com": true,
+			"*.vhallyun.com": true,
+			"*.videojj.com": true,
+			"*.viosey.com": true,
+			"*.vip.com": true,
+			"*.visualhunt.com": true,
+			"*.visualstudio.com": true,
+			"*.vite.org": true,
+			"*.vjudge.net": true,
+			"*.vmall.com": true,
+			"*.vmware.com": true,
+			"*.voidcn.com": true,
+			"*.vostic.net": true,
+			"*.vpgame.com": true,
+			"*.vpgcdn.com": true,
+			"*.vpsmm.com": true,
+			"*.vss.im": true,
+			"*.vzan.com": true,
+			"*.wacai.com": true,
+			"*.waerfa.com": true,
+			"*.walklake.com": true,
+			"*.wallhaven.cc": true,
+			"*.wandoujia.com": true,
+			"*.wangsu.com": true,
+			"*.wanmei.com": true,
+			"*.weather.com": true,
+			"*.web.guoweishu.net": true,
+			"*.webfont.com": true,
+			"*.webofknowledge.com": true,
+			"*.wechat.com": true,
+			"*.weibo.com": true,
+			"*.weibocdn.com": true,
+			"*.weico.cc": true,
+			"*.weidian.com": true,
+			"*.weidown.com": true,
+			"*.weidunewtab.com": true,
+			"*.weiosx.com": true,
+			"*.weixinbridge.com": true,
+			"*.weiyun.com": true,
+			"*.westlakemuseum.com": true,
+			"*.wey.com": true,
+			"*.whatismyip.com": true,
+			"*.wht.im": true,
+			"*.wiley.com": true,
+			"*.windows.com": true,
+			"*.windowsupdate.com": true,
+			"*.wisenjoy.com": true,
+			"*.wjx.top": true,
+			"*.wodemo.com": true,
+			"*.wolai.com": true,
+			"*.woozooo.com": true,
+			"*.woshipm.com": true,
+			"*.woyoo.com": true,
+			"*.wps.com": true,
+			"*.wscdns.com": true,
+			"*.wulihub.com": true,
+			"*.wxb.com": true,
+			"*.xbongbong.com": true,
+			"*.xclient.info": true,
+			"*.xdccpro.com": true,
+			"*.xf9168.com": true,
+			"*.xhscdn.com": true,
+			"*.xiachufang.com": true,
+			"*.xiami.com": true,
+			"*.xiami.net": true,
+			"*.xiaobien.com": true,
+			"*.xiaoe-tech.com": true,
+			"*.xiaoe-tools.com": true,
+			"*.xiaohongshu.com": true,
+			"*.xiaoka.tv": true,
+			"*.xiaomark.com": true,
+			"*.xiaomi.com": true,
+			"*.xiaomi.net": true,
+			"*.xiaomicp.com": true,
+			"*.xiaomiyoupin.com": true,
+			"*.xiaotu.io": true,
+			"*.xiazaiziti.com": true,
+			"*.ximalaya.com": true,
+			"*.xinhuanet.com": true,
+			"*.xiniu.com": true,
+			"*.xinquji.com": true,
+			"*.xitu.io": true,
+			"*.xiya.vip": true,
+			"*.xldns.net": true,
+			"*.xmac.app": true,
+			"*.xmcdn.com": true,
+			"*.xnpic.com": true,
+			"*.xpcha.com": true,
+			"*.xuanfengge.com": true,
+			"*.xueqiu.com": true,
+			"*.xuetangx.com": true,
+			"*.xujc.com": true,
+			"*.xunlei.com": true,
+			"*.xunyou.com": true,
+			"*.xx1t.com": true,
+			"*.xxsy.net": true,
+			"*.xycdn.com": true,
+			"*.xywy.com": true,
+			"*.yamibo.com": true,
+			"*.yangkeduo.com": true,
+			"*.yangwangauto.com": true,
+			"*.yaohuo.me": true,
+			"*.yd-jxt.com": true,
+			"*.ydstatic.com": true,
+			"*.yecdn.com": true,
+			"*.yesky.com": true,
+			"*.yeyfree.com": true,
+			"*.yfscdn.net": true,
+			"*.yfsvdn.net": true,
+			"*.yhd.com": true,
+			"*.yi2.net": true,
+			"*.yiche.com": true,
+			"*.yihaodianimg.com": true,
+			"*.yinxiang.com": true,
+			"*.yinyuetai.com": true,
+			"*.yizhibo.com": true,
+			"*.ykimg.com": true,
+			"*.ylmf.net": true,
+			"*.youdao.com": true,
+			"*.youku.com": true,
+			"*.youlebe.com": true,
+			"*.youzan.com": true,
+			"*.yunjiasu-cdn.net": true,
+			"*.yunpian.com": true,
+			"*.yunshipei.com": true,
+			"*.yuque.com": true,
+			"*.yuwantech.com": true,
+			"*.yxt.com": true,
+			"*.yy.com": true,
+			"*.z-bank.com": true,
+			"*.zaih.com": true,
+			"*.zanata.org": true,
+			"*.zanmeishi.com": true,
+			"*.zdic.net": true,
+			"*.zealer.com": true,
+			"*.zh.moegirl.org": true,
+			"*.zhan.com": true,
+			"*.zhangxinxu.com": true,
+			"*.zhangyao.name": true,
+			"*.zhangzishi.cc": true,
+			"*.zhanqi.tv": true,
+			"*.zhaopin.com": true,
+			"*.zhihu.com": true,
+			"*.zhihuishu.com": true,
+			"*.zhimap.com": true,
+			"*.zhimg.com": true,
+			"*.zhipin.com": true,
+			"*.zhiye.com": true,
+			"*.zhiziyun.com": true,
+			"*.zhongguose.com": true,
+			"*.zhuihd.com": true,
+			"*.zhujike.com": true,
+			"*.zijieapi.com": true,
+			"*.zimuzu.tv": true,
+			"*.zku.net": true,
+			"*.znyj365.com": true,
+			"*.zto.com": true,
+			"*.qianwen.com": true,
+			"*.lingguang.com": true,
+			"cn.bing.com": true
+		},
+		"dns": {
+			"providers": {
+				"local": {
+					"server": "127.0.0.1"
+				},
+				"aliyun": {
+					"server": "223.5.5.5"
+				},
+				"bebasid": {
+					"server": "tls://51.79.168.220",
+					"sni": "baidu.com"
+				},
+				"alidns-doh": {
+					"server": "https://223.5.5.5/dns-query",
+					"forSNI": true,
+					"sni": "dns.alidns.com"
+				},
+				"alidns-dot": {
+					"server": "tls://dns.alidns.com"
+				},
+				"router": {
+					"server": "192.168.1.1",
+					"port": 53
+				}
+			},
+			"mapping": {
+				"*docker*": "alidns-doh",
+				"*.xn--ngstr-lra8j.com": "bebasid",
+				"*.googlevideo.com": "bebasid",
+				"*.gvt1.com": "alidns-doh",
+				"*.jetbrains.com": "alidns-doh",
+				"*.azureedge.net": "alidns-doh",
+				"*.stackoverflow.com": "alidns-doh",
+				"*.github.io": "alidns-doh",
+				"*.electronjs.org": "alidns-doh",
+				"*.amazonaws.com": "alidns-doh",
+				"*.yarnpkg.com": "alidns-doh",
+				"*.cloudfront.net": "alidns-doh",
+				"*.cloudflare.com": "alidns-doh",
+				"img.shields.io": "alidns-doh",
+				"*.vuepress.vuejs.org": "alidns-doh",
+				"*.gh.docmirror.top": "alidns-doh",
+				"*.pypi.org": "alidns-doh",
+				"*.pixiv.org": "alidns-doh",
+				"*.pximg.net": "alidns-doh",
+				"*.onesignal.com": "alidns-doh",
+				"*.iubenda.com": "alidns-doh",
+				"*.brave.com": "alidns-doh",
+				"*.vsassets.io": "alidns-doh",
+				"*": "router"
+			},
+			"familyMapping": {
+				"*docker*": "4",
+				"*.xn--ngstr-lra8j.com": "6",
+				"*.googlevideo.com": "6",
+				"*.gvt1.com": "4",
+				"*.jetbrains.com": "4",
+				"*.azureedge.net": "4",
+				"*.stackoverflow.com": "4",
+				"*.github.com": "4",
+				"*github*.com": "4",
+				"*.github.io": "4",
+				"*.electronjs.org": "4",
+				"*.amazonaws.com": "4",
+				"*.yarnpkg.com": "4",
+				"*.cloudfront.net": "4",
+				"*.cloudflare.com": "4",
+				"img.shields.io": "4",
+				"*.vuepress.vuejs.org": "4",
+				"*.gh.docmirror.top": "4",
+				"*.pypi.org": "4",
+				"*.pixiv.org": "4",
+				"*.pximg.net": "4",
+				"*.onesignal.com": "4",
+				"*.iubenda.com": "4",
+				"*.brave.com": "4",
+				"*duckduckgo.com": "4",
+				"*.gstatic.com": "4",
+				"*.googleapis.com": "4",
+				"*.vsassets.io": "4"
+			},
+			"speedTest": {
+				"enabled": false,
+				"interval": 60000,
+				"hostnameList": [
+					"google.com",
+					"github.com"
+				],
+				"dnsProviders": [
+					"cf-DoT",
+					"safe360"
+				]
+			},
+			"ech": {
+				"domains": [
+					"*t.co",
+					"*twitter.com",
+					"*twimg.com",
+					"*sci-hub.pub",
+					"^(.+\\.)?x\\.com$",
+					"*matrix.org",
+					"*mod.io",
+					"*itch.io",
+					"*patreon.com",
+					"*substack.com",
+					"*medium.com",
+					"*v2ex.com",
+					"auth.docker.io",
+					"hub.docker.com",
+					"*pixiv.net",
+					"*openai.com",
+					"*chatgpt.com",
+					"*civitai.com",
+					"*civitai.red",
+					"*ldstatic.com",
+					"civitai.com",
+					"*linux.do",
+					"greasyfork.org",
+					"*grok.com",
+					"*x.ai"
+				],
+				"preSetIpDomains": [
+					"*ldstatic.com",
+					"*t.co",
+					"*twitter.com",
+					"*twimg.com",
+					"^(.+\\.)?x\\.com$"
+				],
+				"dns": "cf-DoH",
+				"enabled": true,
+				"use": true,
+				"publicName": "cloudflare-ech.com",
+				"sharedConfig": "AEX+DQBBBAAgACD5ePjdqyD/98Ay87SkPKvxDV1OX57c8B6ad9YZLiBDbAAEAAEAAQASY2xvdWRmbGFyZS1lY2guY29tAAA=",
+				"cacheSize": 512,
+				"emptyTtl": 600000,
+				"minTtl": 60000,
+				"maxTtl": 3600000,
+				"tryAllProviders": true,
+				"parallelDelay": 200
+			},
+			"nat64": {
+				"enabled": true,
+				"prefix": "",
+				"domains": [
+					"*chatgpt.com",
+					"*openai.com"
+				],
+				"dns": "cf-DoH"
+			}
+		}
+	}
+}

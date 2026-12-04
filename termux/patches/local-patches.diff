@@ -1,0 +1,334 @@
+diff --git a/index.js b/index.js
+old mode 100644
+new mode 100755
+diff --git a/package-lock.json b/package-lock.json
+index cf952901..8886afef 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "dev-sidecar-standalone",
+-  "version": "1.5.0",
++  "version": "1.6.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "dev-sidecar-standalone",
+-      "version": "1.5.0",
++      "version": "1.6.0",
+       "license": "MPL-2.0",
+       "dependencies": {
+         "agentkeepalive": "^4.6.0",
+diff --git a/src/core/utils/util.log-or-console.js b/src/core/utils/util.log-or-console.js
+index 30ed3c3b..dfba41e8 100644
+--- a/src/core/utils/util.log-or-console.js
++++ b/src/core/utils/util.log-or-console.js
+@@ -5,17 +5,23 @@ function prefix (level) {
+   return `[${dateUtil.now()}][${level}]`
+ }
+ 
++// DSS_LOG_LEVEL: 只输出 >= 该级别的日志，默认全输出（与原版行为一致）。
++// 可选值: debug(默认) < info < warn < error
++// 用途: 后台守护进程每请求打好几行 DEBUG/INFO，日志一天涨几十 MB，
++//       设 warn 后只保留 WARN/ERROR（dss-local 默认即设此值）。
++const LEVELS = { debug: 0, info: 1, warn: 2, error: 3 }
++const configured = String(process.env.DSS_LOG_LEVEL || 'debug').toLowerCase()
++const threshold = LEVELS[configured] != null ? LEVELS[configured] : LEVELS.debug
++
++function emit (level, method, args) {
++  if (LEVELS[level] >= threshold) {
++    console[method](prefix(level.toUpperCase()), ...args)
++  }
++}
++
+ module.exports = {
+-  debug (...args) {
+-    console.debug(prefix('DEBUG'), ...args)
+-  },
+-  info (...args) {
+-    console.info(prefix('INFO'), ...args)
+-  },
+-  warn (...args) {
+-    console.warn(prefix('WARN'), ...args)
+-  },
+-  error (...args) {
+-    console.error(prefix('ERROR'), ...args)
+-  },
++  debug (...args) { emit('debug', 'debug', args) },
++  info (...args) { emit('info', 'info', args) },
++  warn (...args) { emit('warn', 'warn', args) },
++  error (...args) { emit('error', 'error', args) },
+ }
+diff --git a/src/mitmproxy/lib/choice/index.js b/src/mitmproxy/lib/choice/index.js
+index f4510ebb..d3784d9d 100644
+--- a/src/mitmproxy/lib/choice/index.js
++++ b/src/mitmproxy/lib/choice/index.js
+@@ -50,9 +50,13 @@ class DynamicChoice {
+       return b.successRate - a.successRate
+     })
+ 
++    // 排除 key 自身：预设IP 全失败时 ipList 会 push(hostname) 进来，
++    // hostname 作为“IP”参与选举会让 lookup 退化成系统 DNS（x.com 被墙 -> ENOTFOUND）。
++    const ranked = countList.filter(item => item.value !== this.key)
++
+     log.info('Do rank:', JSON.stringify(countList))
+ 
+-    const newBackupList = countList.map(item => item.value)
++    const newBackupList = ranked.map(item => item.value)
+     this.setBackupList(newBackupList)
+   }
+ 
+@@ -61,7 +65,8 @@ class DynamicChoice {
+    * @param newBackupList 新的backupList
+    */
+   setBackupList (newBackupList) {
+-    this.backupList = [...newBackupList]
++    // 备选里不要放 key 自身（DNS 场景会 push(hostname)），否则会选到 hostname -> 系统 DNS
++    this.backupList = [...newBackupList].filter(v => v !== this.key)
+     let defaultTotal = newBackupList.length
+     for (const ip of newBackupList) {
+       if (!this.countMap[ip]) {
+@@ -88,12 +93,23 @@ class DynamicChoice {
+     count.error = 0
+ 
+     const valueBackup = this.value
++    this.backupList = this.backupList.filter(v => v !== this.key)
+     if (this.backupList.length > 0) {
+       this.value = this.backupList.shift()
+       log.info(`切换backup完成: ${this.key}, ip: ${valueBackup} ➜ ${this.value}, this:`, this)
+     } else {
+-      this.value = null
+-      log.info(`切换backup完成: ${this.key}, backupList为空了，设置this.value: from '${valueBackup}' to null. this:`, this)
++      // 所有备选都失败过：重置计数后重新开始。
++      // 不能直接置 null：预设 IP 全部被标记失败后，lookup 会退化成 hostname，
++      // 而 x.com 这类被墙域名走系统 DNS 只会得到 ENOTFOUND，且不会自愈。
++      log.info(`切换backup完成: ${this.key}, backupList为空，重置计数后重新开始. this:`, this)
++      for (const k in this.countMap) {
++        const c = this.countMap[k]
++        c.total = 0
++        c.error = 0
++        c.keepErrorCount = 0
++        c.successRate = 0.5
++      }
++      this.doRank()
+     }
+   }
+ 
+diff --git a/src/mitmproxy/lib/proxy/common/util.js b/src/mitmproxy/lib/proxy/common/util.js
+index eaacc952..477cc08e 100644
+--- a/src/mitmproxy/lib/proxy/common/util.js
++++ b/src/mitmproxy/lib/proxy/common/util.js
+@@ -42,6 +42,8 @@ function createHttpsAgent (timeoutConfig, verifySsl) {
+       keepAlive: true,
+       timeout: timeoutConfig.timeout,
+       keepAliveTimeout: timeoutConfig.keepAliveTimeout,
++      noDelay: true,
++      keepAliveMsecs: 1000,
+       checkServerIdentity,
+       rejectUnauthorized: verifySsl,
+     })
+@@ -50,6 +52,8 @@ function createHttpsAgent (timeoutConfig, verifySsl) {
+       keepAlive: true,
+       timeout: timeoutConfig.timeout,
+       keepAliveTimeout: timeoutConfig.keepAliveTimeout,
++      noDelay: true,
++      keepAliveMsecs: 1000,
+       checkServerIdentity,
+       rejectUnauthorized: false,
+     })
+diff --git a/src/mitmproxy/lib/proxy/mitmproxy/createConnectHandler.js b/src/mitmproxy/lib/proxy/mitmproxy/createConnectHandler.js
+index f1b61faa..71722548 100644
+--- a/src/mitmproxy/lib/proxy/mitmproxy/createConnectHandler.js
++++ b/src/mitmproxy/lib/proxy/mitmproxy/createConnectHandler.js
+@@ -107,10 +107,20 @@ function connect (req, cltSocket, head, hostname, port, dnsConfig = null, isDire
+ 
+     // ---------------------------------------------------------------------------------------------------
+ 
++    // 上游连接超时（毫秒），可用环境变量覆盖：
++    //   DSS_CONNECT_TIMEOUT     TCP 建连阶段超时
++    //   DSS_TUNNEL_IDLE_TIMEOUT 隧道建好之后仍无数据往来的空闲超时
++    // 为什么必须加：换 WiFi 后旧连接会“黑洞化”（TCP 建连成功但对端不再回数据），
++    // 而 Node 的 net.connect 并不认 connectTimeout 选项（实测 v26 仍然忽略），
++    // 没有超时这些 socket 会一直挂着，几百条就能把 accept 队列塞满，
++    // 手机全局代理随之失灵，整机表现为“断网”。
++    const CONNECT_TIMEOUT = Number(process.env.DSS_CONNECT_TIMEOUT || 10000)
++    const TUNNEL_IDLE_TIMEOUT = Number(process.env.DSS_TUNNEL_IDLE_TIMEOUT || 120000)
++
+     const options = {
+       port,
+       host: hostname,
+-      connectTimeout: 10000,
++      connectTimeout: CONNECT_TIMEOUT,
+     }
+     if (dnsConfig && dnsConfig.dnsMap) {
+       const dnsAndFamily = DnsUtil.getDNSAndFamily(dnsConfig, hostname)
+@@ -123,7 +133,11 @@ function connect (req, cltSocket, head, hostname, port, dnsConfig = null, isDire
+       }
+     }
+     // 代理连接事件监听
++    let tunnelEstablished = false
+     const proxySocket = net.connect(options, () => {
++      tunnelEstablished = true
++      // 建连成功后换成“隧道空闲超时”
++      proxySocket.setTimeout(TUNNEL_IDLE_TIMEOUT)
+       if (!isDirect) {
+         log.info(`Proxy connect start: ${hostport}`)
+       } else {
+@@ -138,8 +152,18 @@ function connect (req, cltSocket, head, hostname, port, dnsConfig = null, isDire
+ 
+       cltSocket.pipe(proxySocket)
+     })
++    // 建连阶段超时：Node 忽略 connectTimeout 选项，只能显式 setTimeout
++    proxySocket.setTimeout(CONNECT_TIMEOUT)
+     proxySocket.on('timeout', () => {
+       const cost = Date.now() - start
++      if (tunnelEstablished) {
++        // 隧道已建立，只是空闲超时：直接断开，不能往 TLS 流里塞 HTTP 错误
++        const errorMsg = `${isDirect ? '直连' : '代理连接'}隧道空闲超时: ${hostport}, cost: ${cost} ms`
++        log.error(errorMsg)
++        cltSocket.destroy()
++        proxySocket.destroy()
++        return
++      }
+       const errorMsg = `${isDirect ? '直连' : '代理连接'}超时: ${hostport}, cost: ${cost} ms`
+       log.error(errorMsg)
+ 
+diff --git a/src/mitmproxy/lib/proxy/mitmproxy/createRequestHandler.js b/src/mitmproxy/lib/proxy/mitmproxy/createRequestHandler.js
+index 8d396f82..cba5cefd 100644
+--- a/src/mitmproxy/lib/proxy/mitmproxy/createRequestHandler.js
++++ b/src/mitmproxy/lib/proxy/mitmproxy/createRequestHandler.js
+@@ -13,6 +13,22 @@ const speedTest = require('../../speed')
+ const MAX_SLOW_TIME = 8000 // 超过此时间 则认为太慢了
+ const WWW_AUTH_HEADER_RE = /^www-authenticate$/i
+ 
++
++
++
++function readReqBody (req) {
++  return new Promise((resolve, reject) => {
++    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'CONNECT' || req.readableEnded) {
++      resolve(Buffer.alloc(0))
++      return
++    }
++    const chunks = []
++    req.on('data', (c) => chunks.push(Buffer.from(c)))
++    req.on('end', () => resolve(Buffer.concat(chunks)))
++    req.on('error', reject)
++  })
++}
++
+ // create requestHandler function
+ module.exports = function createRequestHandler (createIntercepts, middlewares, externalProxy, dnsConfig, setting, compatibleConfig) {
+   // return
+@@ -89,6 +105,7 @@ module.exports = function createRequestHandler (createIntercepts, middlewares, e
+     }
+ 
+     function countSlow (isDnsIntercept, reason) {
++      // 恢复原版：把失败/太慢记到该 IP，触发 DynamicChoice 在预设IP之间轮换
+       if (isDnsIntercept && isDnsIntercept.dns && isDnsIntercept.ip !== isDnsIntercept.hostname) {
+         const { dns, ip, hostname } = isDnsIntercept
+         dns.count(hostname, ip, true)
+@@ -112,7 +129,8 @@ module.exports = function createRequestHandler (createIntercepts, middlewares, e
+ 
+     const proxyRequestPromise = async () => {
+       rOptions.host = rOptions.hostname || rOptions.host || 'localhost'
+-      return new Promise((resolve, reject) => {
++      const reqBodyBuffer = await readReqBody(req)
++      const sendOnce = () => new Promise((resolve, reject) => {
+         // use the binded socket for NTLM
+         if (rOptions.agent && rOptions.customSocketId != null && rOptions.agent.getName) {
+           const socketName = rOptions.agent.getName(rOptions)
+@@ -186,19 +204,30 @@ module.exports = function createRequestHandler (createIntercepts, middlewares, e
+             }
+             // log.info('request:', proxyReq, proxyReq.socket)
+ 
++            // 慢的“成功”请求不算 IP 失败：成功就是成功。
++            // 之前会把 cost>MAX_SLOW_TIME 的成功也记成 IP 失败，
++            // 再叠加超时后 destroy 触发的 error 双重计数，4 个预设 IP 很快全被拉黑。
+             if (cost > MAX_SLOW_TIME) {
+-              countSlow(isDnsIntercept, `代理请求成功但太慢, cost: ${cost} ms > ${MAX_SLOW_TIME} ms`)
++              log.info(`代理请求成功但较慢: ${url}, cost: ${cost} ms > ${MAX_SLOW_TIME} ms（不记 IP 失败）`)
+             }
+ 
+             resolve(proxyRes)
+           })
+ 
+           // 代理请求的事件监听
++          let ipFailureCounted = false
++          const countIpFailureOnce = (reason) => {
++            if (ipFailureCounted) {
++              return
++            }
++            ipFailureCounted = true
++            countSlow(isDnsIntercept, reason)
++          }
+           proxyReq.on('timeout', () => {
+             const cost = Date.now() - start
+             const errorMsg = `代理请求超时: ${url}, cost: ${cost} ms`
+             log.error(errorMsg, ', rOptions:', jsonApi.stringify2(rOptions))
+-            countSlow(isDnsIntercept, `代理请求超时, cost: ${cost} ms`)
++            countIpFailureOnce(`代理请求超时, cost: ${cost} ms`)
+             proxyReq.end()
+             proxyReq.destroy()
+             const error = new Error(errorMsg)
+@@ -208,7 +237,7 @@ module.exports = function createRequestHandler (createIntercepts, middlewares, e
+           proxyReq.on('error', (e) => {
+             const cost = Date.now() - start
+             log.error(`代理请求错误: ${url}, cost: ${cost} ms, error:`, e, ', rOptions:', jsonApi.stringify2(rOptions))
+-            countSlow(isDnsIntercept, `代理请求错误: ${e.message}`)
++            countIpFailureOnce(`代理请求错误: ${e.message}`)
+             reject(e)
+ 
+             // 自动兼容程序：2
+@@ -222,7 +251,7 @@ module.exports = function createRequestHandler (createIntercepts, middlewares, e
+             log.error(errorMsg, ', rOptions:', jsonApi.stringify2(rOptions))
+ 
+             if (cost > MAX_SLOW_TIME) {
+-              countSlow(isDnsIntercept, `代理请求被取消，且请求太慢, cost: ${cost} ms > ${MAX_SLOW_TIME} ms`)
++              countIpFailureOnce(`代理请求被取消，且请求太慢, cost: ${cost} ms > ${MAX_SLOW_TIME} ms`)
+             }
+ 
+             if (res.writableEnded) {
+@@ -253,11 +282,25 @@ module.exports = function createRequestHandler (createIntercepts, middlewares, e
+             log.error(errorMsg, ', rOptions:', jsonApi.stringify2(rOptions))
+             reject(new Error(errorMsg))
+           })
+-          req.pipe(proxyReq)
++          proxyReq.end(reqBodyBuffer)
+         }
+       })
+-    }
+ 
++    // —— 瞬时失败自动重试“同一请求”一次（不改IP、不降权；非坏IP，只是上游偶发不响应）——
++    const streaming = /live_pipeline/i.test(rOptions.path || '')
++    if (streaming) {
++      return sendOnce()
++    }
++    try {
++      return await sendOnce()
++    } catch (e) {
++      if (res.writableEnded) {
++        throw e
++      }
++      log.info(`上游瞬时失败，自动重试同一请求一次: ${url}, 上次: ${(e && e.message) || e}`)
++      return sendOnce()
++    }
++    }
+     // workflow control
+     (async () => {
+       await requestInterceptorPromise()
+diff --git a/src/mitmproxy/lib/proxy/mitmproxy/dnsLookup.js b/src/mitmproxy/lib/proxy/mitmproxy/dnsLookup.js
+index ee626fb4..e40e1935 100644
+--- a/src/mitmproxy/lib/proxy/mitmproxy/dnsLookup.js
++++ b/src/mitmproxy/lib/proxy/mitmproxy/dnsLookup.js
+@@ -85,7 +85,8 @@ module.exports = {
+           }
+           log.info(`----- ${action}: ${hostname}, use ip from dns '${dns.dnsName}': ${ip}(family: ${addressFamily})${target} -----`)
+           if (res) {
+-            res.setHeader('DS-DNS-Lookup', `DNS: ${ip}（IPv${addressFamily}） ${dns.dnsName === '预设IP' ? 'PreSet' : dns.dnsName}`)
++            // 必须用 ASCII 括号：全角（）超出 latin1，Node 会抛 ERR_INVALID_CHAR 导致整个请求失败
++            res.setHeader('DS-DNS-Lookup', `DNS: ${ip} (IPv${addressFamily}) ${dns.dnsName === '预设IP' ? 'PreSet' : dns.dnsName}`)
+           }
+           respondLookup(callback, ip, addressFamily, all)
+         } else {

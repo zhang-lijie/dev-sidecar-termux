@@ -1,0 +1,23 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# psa —— 查看全系统进程 (绕过 Termux 的 hidepid=invisible 限制)
+#
+# 为什么需要它:
+#   Android 的 /proc 挂载了 hidepid=invisible, Termux 沙箱只能看到
+#   自己域内的进程 —— Termux 内的 `ps aux` 看不到同 uid 但不同沙箱域的
+#   进程 (如另起的 Xvfb/x11vnc/浏览器实例)。
+#   adb shell (uid 2000) 的进程视图不同, 能看到全系统。
+#
+# 用法:
+#   psa                 列出全部进程
+#   psa <关键字>        只显示命令行含关键字的进程
+set -u
+PX="$HOME/bin/px"
+
+if [ $# -ge 1 ]; then
+  KEY="$1"
+  $PX shell "ps -A -o PID,PPID,UID,NAME,ARGS 2>/dev/null | grep -i -- '$KEY'" 2>/dev/null \
+    | grep -vE "adb_client|Switch transport|adb_connect|host:|service:|D adb"
+else
+  $PX shell "ps -A -o PID,PPID,UID,NAME,ARGS 2>/dev/null" 2>/dev/null \
+    | grep -vE "adb_client|Switch transport|adb_connect|host:|service:|D adb"
+fi

@@ -1,0 +1,16 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# ds-local-proxy —— 输出本机 dev-sidecar(standalone) 的 HTTP 代理地址
+# 端口从 dss 日志里解析（启动时可能在 31180~31189 之间自动分配），并确认端口在监听。
+LOG="$HOME/.dev-sidecar/logs/dev-sidecar.log"
+port=$(grep -oE "dev-sidecar启动 http 端口: 127\.0\.0\.1:[0-9]+" "$LOG" 2>/dev/null \
+       | tail -1 | grep -oE '[0-9]+$')
+[ -z "$port" ] && port=31180
+
+_alive() { timeout 1 bash -c "cat < /dev/null > /dev/tcp/127.0.0.1/$1" 2>/dev/null; }
+
+if ! _alive "$port"; then
+  for p in 31180 31181 31182 31183 31184 31185; do
+    if _alive "$p"; then port=$p; break; fi
+  done
+fi
+echo "http://127.0.0.1:$port"

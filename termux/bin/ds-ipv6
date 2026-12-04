@@ -1,0 +1,56 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# ds-ipv6 —— 切换 dev-sidecar 的 YouTube/googlevideo DNS 家族（IPv4 / IPv6）
+#
+# 背景：官方 dev-sidecar 配置对 *.googlevideo.com 和 *.xn--ngstr-lra8j.com
+#       设置了 familyMapping = "6"，即强制走 IPv6；官方更新日志明确写着
+#       "可在支持 IPv6 网络直连看 YouTube 视频了"。
+#       没有 IPv6 的网络只能用 "4"（此时 /videoplayback 会拿到 Google 404）。
+#
+# 用法: ds-ipv6 4 | 6 | status
+set -u
+P="$HOME/.dev-sidecar/official-merged.json"
+PIDF="$HOME/.dev-sidecar/dev-sidecar.pid"
+
+case "${1:-status}" in
+  status)
+    python3 - "$P" <<'PY'
+import json,sys
+c=json.load(open(sys.argv[1]))
+fm=c['server']['dns'].get('familyMapping',{})
+print("googlevideo family:", fm.get('*.googlevideo.com'))
+print("mirror family     :", fm.get('*.xn--ngstr-lra8j.com'))
+it=c['server']['intercepts'].get('^(?<pre>.*).googlevideo.com$',{}).get('.*',{})
+print("proxy rewrite     :", it.get('proxy'))
+PY
+    echo -n "本机 IPv6: "
+    timeout 3 curl -6 -sS -o /dev/null -w "%{http_code}\n" --max-time 2 https://ipv6.google.com 2>/dev/null || echo "无"
+    ;;
+  4|6)
+    F="$1"
+    cp -a "$P" "$P.bak-ipv6-$(date +%Y%m%d-%H%M%S)"
+    python3 - "$P" "$F" <<'PY'
+import json,sys
+p,f=sys.argv[1],sys.argv[2]
+c=json.load(open(p))
+fm=c['server']['dns'].setdefault('familyMapping',{})
+fm['*.googlevideo.com']=f
+fm['*.xn--ngstr-lra8j.com']=f
+json.dump(c,open(p,'w'),ensure_ascii=False,indent='\t')
+open(p,'a').write('\n')
+print("familyMapping ->", f)
+PY
+    # 干净重启：先暂停看门狗，杀旧进程，再启动
+    touch "$HOME/.dev-sidecar/.paused"
+    pid=$(python3 -c "import json;print(json.load(open('$PIDF'))['pid'])" 2>/dev/null)
+    [ -n "${pid:-}" ] && kill -9 "$pid" 2>/dev/null
+    for i in $(seq 1 20); do
+      timeout 1 bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/31180' 2>/dev/null || break
+      sleep 0.5
+    done
+    "$HOME/bin/dss-local" start
+    ;;
+  *)
+    echo "用法: ds-ipv6 4 | 6 | status" >&2
+    exit 1
+    ;;
+esac

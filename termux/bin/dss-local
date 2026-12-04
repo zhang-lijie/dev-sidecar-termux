@@ -1,0 +1,108 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# dss-local —— 用自定义配置管理本机 dev-sidecar 守护进程
+#
+# 四个必须点（改动前请先读）：
+#  1) -c $CFG   必须带自定义配置，否则丢 Google/YouTube 预设 IP 与拦截规则
+#      CFG 指向 official-merged.json（真实生效配置）。曾误写成不存在的 config.json，
+#      导致 restart 直接失败、脏 DNS 缓存无法自愈 —— 别改回去。
+#  2) 不要设 PORT 环境变量：它是 MITM(HTTPS)端口，HTTP 端口默认自动分配为 31180。
+#     设错会让 HTTP 端口漂到 31179，而手机全局代理指向 127.0.0.1:31180 => 整机断网
+#  3) NODE_OPTIONS=--max-http-header-size=262144 必须设，
+#     Node 默认头上限 16KB，而 www.youtube.com 的响应头就有 ~12.5KB，
+#     浏览器带 cookie 后直接触发 llhttp "HPE_HEADER_OVERFLOW: Parse Error: Header overflow"
+#  4) http_proxy/https_proxy 必须清掉：dss 自己会继承 shell 的代理变量，
+#     之前残留的 192.168.3.100:31181 已经失效，会让 dss 的 DoH/测速出站全部超时
+#
+# 日志量: dev-sidecar 默认每请求都打好几行 DEBUG/INFO，日志一天能涨几十 MB。
+# 这里用 DSS_LOG_LEVEL=warn 砍掉这些 per-request 明细（实测约 -83%），
+# 只留 WARN/ERROR。补丁在 node_modules/dev-sidecar-standalone/src/core/utils/
+# util.log-or-console.js（不设该变量则行为与原版一致）。
+# 嫌日志还是大就手动清空: truncate -s 0 ~/.dev-sidecar/logs/dev-sidecar.log
+set -u
+CFG="$HOME/.dev-sidecar/official-merged.json"
+PIDF="$HOME/.dev-sidecar/dev-sidecar.pid"
+PAUSE_FILE="$HOME/.dev-sidecar/.paused"
+export NODE_OPTIONS="--max-http-header-size=262144"
+# dss CLI 内部会触发 DEP0190（child_process shell:true）警告，不是故障，别让它刷屏
+export NODE_NO_WARNINGS=1
+export DSS_LOG_LEVEL="${DSS_LOG_LEVEL:-warn}"
+# 手机网络到 Fastly 预设 IP 的 TLS 握手偶发 15-20s 卡顿，默认 10s 建连超时太短
+export DSS_CONNECT_TIMEOUT="${DSS_CONNECT_TIMEOUT:-30000}"
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY
+
+_alive() { timeout 1 bash -c "cat < /dev/null > /dev/tcp/127.0.0.1/$1" 2>/dev/null; }
+
+_wait_up() {
+  for _ in $(seq 1 20); do
+    _alive 31180 && return 0
+    sleep 0.5
+  done
+  return 1
+}
+
+# 停止 sidecar。
+# 本机 sidecar 可能跑在 runas_app 域（由 adb run-as 启动），此时 Termux 的
+# /proc 和 pgrep 完全看不到它，kill 也会 Permission denied。所以统一用 adb
+# 枚举 PID，再用 adb run-as 杀。
+# 另外 net-guard 每 10s 会把 dss 拉起来，所以停止前先写 pause 文件让它别动。
+_stop_all() {
+  touch "$PAUSE_FILE"
+  dss stop --keep-config >/dev/null 2>&1 || true
+  local pids pid i
+  for i in 1 2 3; do
+    # 只按进程名匹配，不能按 ARGS 匹配：否则会把命令行里恰好含有
+    # "dev-sidecar-standalone" 的 shell（包括正在执行本脚本的 shell）一起杀掉。
+    pids=$(adb -s 127.0.0.1:5555 shell "ps -A -o PID,NAME" 2>/dev/null | tr -d '\r' | awk '$2 ~ /^dev-sidecar/ {print $1}')
+    [ -z "$pids" ] && break
+    for pid in $pids; do
+      # 同域（untrusted_app，Termux 正常启动）直接 kill 即可；
+      # 跨域（runas_app，adb run-as 启动）才需要 adb run-as。
+      kill -9 "$pid" 2>/dev/null && continue
+      adb -s 127.0.0.1:5555 shell "run-as com.termux kill -9 $pid" >/dev/null 2>&1 || true
+    done
+    sleep 1
+  done
+  rm -f "$PIDF"
+  for i in $(seq 1 20); do
+    _alive 31180 || return 0
+    sleep 0.5
+  done
+  return 1
+}
+
+case "${1:-status}" in
+  start)
+    rm -f "$PAUSE_FILE"
+    if _alive 31180; then
+      echo "✅ 代理已在运行（127.0.0.1:31180）"
+      exit 0
+    fi
+    dss start -c "$CFG"
+    _wait_up && "$HOME/bin/ds-warmup" >/dev/null 2>&1 &
+    ;;
+  restart)
+    _stop_all
+    rm -f "$PAUSE_FILE"
+    dss start -c "$CFG"
+    _wait_up && "$HOME/bin/ds-warmup" >/dev/null 2>&1 &
+    ;;
+  stop)
+    if _stop_all; then
+      echo "✅ 代理已停止（net-guard 已暂停，不会自动拉起）"
+    else
+      echo "❌ 停止失败：31180 仍被占用"
+      exit 1
+    fi
+    ;;
+  status)
+    dss status
+    [ -f "$PAUSE_FILE" ] && echo "⏸  已暂停（net-guard 不会自动拉起），运行 dss-local start 恢复"
+    ;;
+  env)
+    # 打印守护进程实际生效的关键环境（排障用）
+    pid=$(python3 -c "import json;print(json.load(open('$PIDF'))['pid'])" 2>/dev/null)
+    [ -n "${pid:-}" ] && tr '\0' '\n' < "/proc/$pid/environ" | grep -E 'NODE_OPTIONS|^PORT=' || echo "no pid"
+    ;;
+  *)
+    echo "用法: dss-local {start|restart|stop|status|env}" ;;
+esac
